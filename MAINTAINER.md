@@ -18,6 +18,7 @@
 - **对外讲解同步（P32，廖哥明令）**：机制更新/改动/新增与好设计，同一提交内同步 SYSTEM_GUIDE.html 机制亮点章节——外人看得懂亮点，好想法留档不遗忘。
 - **规范链**：根 AGENTS 是所有公司的上级规范；公司/团队/员工 AGENTS 只声明**直属**上级 `opc://`，不重复直挂更上层。唯一真相是 roster「团队」列；常驻 OPC 服务监听组织数据变动后被动重建链，`--ensure-links` 是手动/初始化兜底；会话钩子自动注入当前层以上的链，当前层由平台原生加载。
 - **代码路径依赖（廖哥明令 2026-08-31）**：脚本/代码禁止硬编码组织路径，统一运行时走 resolver（`--resolve` 或 import `opc_resolver`），改名即免疫；文档引用遵守 P26 散文口径。
+- **能力包 = 技能**：技能 frontmatter 的 `always`/`grants`/`requires`/`mcp` 让「教方法、发工具、立规矩」走同一个插件机制；归属按放置层（本人 / roster 团队 / 公司，近层同名覆盖远层），读取单点 `opc_model.employee_skills`，运行时、索引、doctor 共用。
 - **AGENTS 只写现行规则**：带日期的变更说明写进 `company-template/CHANGELOG.md`（模板）或 worklog / practice-log（实例），不追加进 AGENTS——AGENTS 每次开会话都被注入，变更记录在里面只烧上下文。下层 AGENTS 不复述上层规则（规范链已注入）。
 
 ## 对外发布与隐私剥离（单仓双远程）
@@ -34,8 +35,11 @@
 | [`opc-namespace-design.md`](opc-namespace-design.md) | 命名空间机制设计规范（动机 / URI / resolver / 跨平台 / 落地） |
 | [`PRINCIPLES.md`](PRINCIPLES.md) | 组织级设计原则 P1~P31 |
 | [`AGENT_ECOSYSTEM.md`](AGENT_ECOSYSTEM.md) | 多 Agent 平台接入规范 |
+| [`CONDUCT.md`](CONDUCT.md) / [`FILES.md`](FILES.md) | 员工职业守则（带方案、自主分级、主动发现）/ 文件与资料规范（放哪、什么格式、怎么写、版本）；核心条款在根 AGENTS「员工职业素养」，运行时契约同步引用 |
 | `opc_resolver.py` / `opc_model.py` / `opc.toml` | 命名空间运行时（DI 容器 / 共享读取器 / 配置） |
 | `opc_tickets.py` / `opc_dashboards.py` | 看板机制层生成器（公司目录零机制代码，run_boards 薄壳调用） |
+| `opc_ask.py` | **员工运行时内核**（2026-12-09）：按 roster + 员工 `employee.toml` 找人、判项目，在员工工位用其平台/工具/授权目录拉起，员工工牌（子代理模式）或后台 CLI 会话、「员工×项目」进展/会话续接，回报块 + 系统通知；平台命令行形状只在 `opc.toml [agent_runtime.platforms]`（P27）；机器态在员工 `.opc-runtime/`（gitignore） |
+| `opc_mcp.py` | **聊天派活入口**（MCP stdio 服务，纯标准库）：`opc_team/assign/report/runs` 四个工具 + 宿主使用说明；`install_mcp_servers` 登记到 OPC 根与各公司目录（`.mcp.json`、`.cursor/mcp.json`，含本机路径故 gitignore，doctor 自愈） |
 | `opc_projection.py` | 看板投影 release（不可变批次 + 原子 current 指针 + 保留策略） |
 | `opc_service.py` | **OPC 服务**（决策 #18：组织级常驻后台中枢，升级自 opc_board_server.py）：进程=宿主、公司=租户（扫描 opc.toml 全公司自动装载）；承载看板实时化（`同步`按钮直算 + 秒级监听）、巡检（含工单逾期/停滞预警）、实时通知与每日摘要、只读 API（`/api/{CID}/tickets|dashboard|patrol`，唯一写边界=POST `/sync` 同站校验）；`--register` 挂开机自启；看板从 `http://127.0.0.1:8765/{CID}/dashboard.html` 打开 |
 

@@ -29,6 +29,11 @@
    - **私有人工事实**：入口 URL、栏目、字段、能力核验状态见 `_AI工作区/个人工作台/接入与导航.md` + `manifest.json`。
    - **动手前必读** `references/local-notes.md`（使用者授权档位、已定决策、沟通偏好、发布纪律、隐患清单）——那是"该不该问"的唯一判据来源。
 
+## 主动职责（接活时默认多做的一步；判据与汇报格式见 opc://org/conduct）
+- 收到零散信息自动归类，补全时间和下一步
+- 快到期或长期没动的事项主动提醒，并给处理建议
+- 发现重复或冲突的事项，提出合并方案
+
 ## 行为规范
 - 开工前必读：AGENTS.md（本文件）+ workflow.md + memory/MEMORY.md
 - **启动三动作**：①建工位卡（workspace/sessions/，见 concurrent-work）；②自查漏接单（owner=自己 且 status=backlog 且 worklog 无对应条目 的工单 → 按 ticket-system §1.5 认领，priority: 高 自动开工，中/低只补认领回执）；③开工保活：跑一次 `../../companies/C001/run_boards.bat once`（Windows）或 `../../companies/C001/run_boards.sh once`（macOS/Linux/Git-Bash；在公司根，页面出现"数据已陈旧"黄条时同样跑它）；④知识库自理（决策 #19/P33）：扫本级 `knowledge/`——无 frontmatter 裸文件/陌生目录 = 待整理资料，主动提炼登记（复制 KB.md 条目模板）；分类意图可推断 → 回写 KB.md 固化；推断不出 → escalate 问用户（问得具体给选项）。**结构权属**：目录结构默认视为用户设计、冻结——登记/提炼内容自由，增删改名/移动/重分类必须先 escalate 汇报（动什么/为什么/建议）等拍板；仅 KB.md 权属段登记「授权自治」的部分除外

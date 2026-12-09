@@ -410,7 +410,7 @@ def resolve(uri):
 # 非组织文档目录（唯一真相，2026-12-09）：VCS / 依赖 / 平台缓存 / 可重建运行时产物。
 # 所有全文 walk 都必须并上它——此前 7 处 walk 各写一份 skip 集合已漂移，
 # 漏跳 .opc-data（看板 release 产物）曾让每次会话门禁多扫 6.4 万文件、慢 6 秒。
-NON_DOC_DIRS = frozenset({".git", "node_modules", ".workbuddy", ".opc-data", ".opc-sync"})
+NON_DOC_DIRS = frozenset({".git", "node_modules", ".workbuddy", ".opc-data", ".opc-sync", ".opc-runtime"})
 
 _REF_RE = re.compile(r'opc://[A-Za-z0-9_:<>\-/][^\s"`\'\)\]\}>，。；！？（）：、…]*')
 
@@ -1121,6 +1121,82 @@ def install_session_gates(root=None):
     return report
 
 
+MCP_SERVER_NAME = "opc"
+# 项目级 MCP 配置（schema 均为 {"mcpServers": {name: {command,args,env}}}，官方文档核实）。
+# WorkBuddy / Codex / ZCode 的登记位置是用户级或未核实 → 不盲写，见 AGENT_ECOSYSTEM「MCP 接入」。
+MCP_PROJECT_CONFIGS = (("Claude Code", ".mcp.json"), ("Cursor", os.path.join(".cursor", "mcp.json")))
+
+
+def _mcp_targets(root):
+    """MCP 登记点：OPC 根（cid=None）+ 各公司 home（用户常在这两处开会话）。"""
+    out = [(root, None)]
+    for cid in all_company_ids(root):
+        try:
+            home = load_company(cid, root).home_abs
+        except Exception:
+            continue
+        if os.path.isdir(home):
+            out.append((home, cid))
+    return out
+
+
+def _mcp_entry(root, cid):
+    entry = {"command": sys.executable, "args": [os.path.join(root, "opc_mcp.py")]}
+    if cid:
+        entry["env"] = {"OPC_COMPANY": cid}
+    return entry
+
+
+def _mcp_entry_ok(have, want):
+    """已登记条目仍有效：脚本/公司一致，且解释器还在（不同解释器跑 doctor 不来回改写）。"""
+    return (isinstance(have, dict) and have.get("args") == want["args"] and have.get("env") == want.get("env")
+            and isinstance(have.get("command"), str) and os.path.isfile(have["command"]))
+
+
+def install_mcp_servers(root=None):
+    """把 OPC 的 MCP 服务（opc_mcp.py）登记进各平台项目级配置：用户在可视化 Agent 里聊天派活的入口。
+    幂等：只改 mcpServers.opc，内容不变不落盘（会话门禁每次都跑，不能每次写文件）；其他服务/键原样保留。
+    配置含本机绝对路径 → gitignore，clone 后由 bootstrap/doctor 重建。"""
+    root = root or _find_root()
+    written = 0
+    for base, cid in _mcp_targets(root):
+        for _plat, rel in MCP_PROJECT_CONFIGS:
+            p = os.path.join(base, rel)
+            cfg = _read_json_or(p, {})
+            if not isinstance(cfg, dict):
+                continue                      # 用户手写坏了的文件不覆盖
+            want = _mcp_entry(root, cid)
+            if _mcp_entry_ok((cfg.get("mcpServers") or {}).get(MCP_SERVER_NAME), want):
+                continue
+            cfg.setdefault("mcpServers", {})[MCP_SERVER_NAME] = want
+            _write_json(p, cfg)
+            written += 1
+    # Claude Code 首次使用项目 .mcp.json 会弹确认；仓库自带的 opc 服务在入库的项目设置里预先放行
+    cc_path = os.path.join(root, ".claude", "settings.json")
+    cfgc = _read_json_or(cc_path, {})
+    if isinstance(cfgc, dict) and MCP_SERVER_NAME not in cfgc.get("enabledMcpjsonServers", []):
+        cfgc.setdefault("enabledMcpjsonServers", []).append(MCP_SERVER_NAME)
+        _write_json(cc_path, cfgc)
+        written += 1
+    n = len(_mcp_targets(root))
+    return [("Claude Code/Cursor", f"{'已登记' if written else '已是最新'}（{n} 处：OPC 根 + 各公司目录；写入 {written} 个文件）"),
+            ("WorkBuddy/Codex/ZCode", "登记位置为用户级或待核实（不盲写）→ 按 AGENT_ECOSYSTEM「MCP 接入」手动登记一次")]
+
+
+def mcp_coverage(root=None):
+    """doctor 只读检查：缺 opc 登记的项目级 MCP 配置（相对 OPC 根的路径列表）。"""
+    root = root or _find_root()
+    missing = []
+    for base, cid in _mcp_targets(root):
+        for _plat, rel in MCP_PROJECT_CONFIGS:
+            p = os.path.join(base, rel)
+            cfg = _read_json_or(p, {})
+            have = (cfg.get("mcpServers") or {}).get(MCP_SERVER_NAME) if isinstance(cfg, dict) else None
+            if not _mcp_entry_ok(have, _mcp_entry(root, cid)):
+                missing.append(os.path.relpath(os.path.realpath(p), os.path.realpath(root)))
+    return missing
+
+
 def session_gate_coverage(root=None):
     """doctor 只读检查：会话门禁在哪些平台已装（按配置文件是否含 --session-gate）。"""
     root = root or _find_root()
@@ -1798,6 +1874,8 @@ def diff_template(root=None, cid=None):
                 rel = os.path.relpath(fp, base).replace(os.sep, "/")
                 if rel == "dashboard.html":
                     continue      # 公司根 dashboard.html 是生成产物（模板真身在 page-templates/）
+                if rel in (".mcp.json", ".cursor/mcp.json"):
+                    continue      # MCP 登记是本机生成物（install_mcp_servers），不属模板
                 out[rel] = fp
         return out
 
@@ -2105,6 +2183,33 @@ def doctor(root=None, auto_fix=True, machine_state=True):
     except Exception:
         pass
 
+    # 3a''. 能力包依赖：技能 frontmatter requires 声明的本机命令没装 → 拥有它的员工用不了对应工具（只提示）
+    try:
+        lacks = []
+        for cid in all_company_ids(root):
+            home = load_company(cid, root).home_abs
+            for layer, _is_co in opc_model._skill_layers_with_scope(home):
+                for sk in opc_model.list_skills(layer):
+                    lacks += [f"{cid}/{os.path.basename(layer) if not _is_co else '公司'}/{sk['name']} 需要 `{r}`"
+                              for r in sk["requires"] if not shutil.which(r)]
+        if lacks:
+            warns.append("能力包依赖未安装（拥有它的员工用不了相关工具）：" + "；".join(lacks[:5])
+                         + (f" 等 {len(lacks)} 项" if len(lacks) > 5 else ""))
+    except Exception:
+        pass
+
+    # 3a'. 聊天派活入口（MCP）：配置含本机绝对路径、不入库 → clone/搬家/换解释器后自愈重写（幂等，不变不落盘）
+    try:
+        miss = mcp_coverage(root)
+        if miss and auto_fix:
+            install_mcp_servers(root)
+            print(f"[fix] 聊天派活入口（MCP）已登记：{len(miss)} 处（新会话生效）")
+            miss = mcp_coverage(root)
+        warns.append("聊天派活入口（MCP opc）已登记 ✓" if not miss else
+                     f"聊天派活入口（MCP）缺 {len(miss)} 处 → 跑 `python opc_resolver.py --install-hooks`")
+    except Exception:
+        pass
+
     # 3b. OPC 服务探活 + 根身份校验（决策 #18：巡检/通知/看板实时化全部由常驻服务承载；
     #     机器级状态不自动拉起——CI/临时环境没有服务属正常，缺失仅提示。
     #     2026-08-30 排查收口：多 clone/目录搬家后，端口上可能是伺服**别的根**的服务——
@@ -2286,6 +2391,11 @@ def bootstrap(root=None, heartbeat=True, heartbeat_every=30):
             print(f"[init] 会话门禁钩子 {plat}: {st}")
     except Exception as e:
         print(f"[init] 会话门禁钩子安装失败（不影响其他机制，可手动 --install-hooks）：{e}")
+    try:
+        for plat, st in install_mcp_servers(root):
+            print(f"[init] 聊天派活入口（MCP）{plat}: {st}")
+    except Exception as e:
+        print(f"[init] MCP 登记失败（不影响其他机制，可手动 --install-hooks）：{e}")
 
     errs, ws = doctor(root, auto_fix=True, machine_state=heartbeat)
     errs = init_errors + errs
@@ -2525,6 +2635,35 @@ def selftest():
         install_session_gates(tmp)
         cc2 = json.load(open(os.path.join(tmp, ".claude", "settings.json"), encoding="utf-8"))
         check("钩子安装：不动平台配置其他键", cc2.get("model") == "keep-me")
+    # 12b) 聊天派活入口（MCP）登记：根 + 公司目录、幂等不落盘、保留他人服务、坏文件不覆盖
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "C001-甲"))
+        with open(os.path.join(tmp, "opc.toml"), "w", encoding="utf-8") as fh:
+            fh.write('[company.C001]\nhome = "C001-甲"\nroster = "E0000/roster.md"\n')
+        _write_json(os.path.join(tmp, ".mcp.json"), {"mcpServers": {"other": {"command": "x"}}, "keep": 1})
+        os.makedirs(os.path.join(tmp, "C001-甲", ".cursor"))
+        with open(os.path.join(tmp, "C001-甲", ".cursor", "mcp.json"), "w") as fh:
+            fh.write("[1]")                                   # 非对象：用户手写坏文件
+        check("MCP 登记：安装前 doctor 能发现缺口", len(mcp_coverage(tmp)) == 4)
+        install_mcp_servers(tmp)
+        root_cfg = json.load(open(os.path.join(tmp, ".mcp.json"), encoding="utf-8"))
+        co_cfg = json.load(open(os.path.join(tmp, "C001-甲", ".mcp.json"), encoding="utf-8"))
+        check("MCP 登记：保留已有服务与其他键",
+              root_cfg["mcpServers"]["other"] == {"command": "x"} and root_cfg["keep"] == 1)
+        check("MCP 登记：根不绑公司、公司目录绑本公司",
+              "env" not in root_cfg["mcpServers"]["opc"] and co_cfg["mcpServers"]["opc"]["env"] == {"OPC_COMPANY": "C001"}
+              and root_cfg["mcpServers"]["opc"]["args"] == [os.path.join(tmp, "opc_mcp.py")])
+        check("MCP 登记：坏文件不覆盖（仅报缺）",
+              open(os.path.join(tmp, "C001-甲", ".cursor", "mcp.json")).read() == "[1]"
+              and mcp_coverage(tmp) == [os.path.join("C001-甲", ".cursor", "mcp.json")])
+        cc = json.load(open(os.path.join(tmp, ".claude", "settings.json"), encoding="utf-8"))
+        check("MCP 登记：Claude 项目设置预先放行 opc", cc.get("enabledMcpjsonServers") == ["opc"])
+        mt = os.path.getmtime(os.path.join(tmp, ".mcp.json"))
+        rep = dict(install_mcp_servers(tmp))
+        check("MCP 登记：幂等（内容不变不落盘、不重复放行）",
+              "已是最新" in rep["Claude Code/Cursor"] and os.path.getmtime(os.path.join(tmp, ".mcp.json")) == mt
+              and json.load(open(os.path.join(tmp, ".claude", "settings.json"), encoding="utf-8"))
+              ["enabledMcpjsonServers"] == ["opc"])
     # 13) 四级规范链（2026-08-31 用户拍板）：roster 派生 / 防重复 / 组织变动自愈
     with tempfile.TemporaryDirectory() as tmp:
         def w(rel, text):
@@ -2676,6 +2815,8 @@ if __name__ == "__main__":
     elif a.install_hooks:
         for plat, st in install_session_gates():
             print(f"[hooks] {plat}: {st}")
+        for plat, st in install_mcp_servers():
+            print(f"[mcp] {plat}: {st}")
         sys.exit(0)
     elif a.selftest:
         sys.exit(selftest())

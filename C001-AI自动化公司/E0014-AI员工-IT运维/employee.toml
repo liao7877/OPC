@@ -1,0 +1,24 @@
+# 员工运行时档案（opc_ask 消费）：总管/用户只说「什么事」，这里决定怎么把我拉起来干活。
+# 人设与职责仍以 AGENTS.md 为准；本文件只管：用什么平台、什么权限和工具、负责哪些项目、资料在哪。
+
+[runtime]
+platform = ""
+model = ""
+permission_mode = "acceptEdits"
+# 只放行本机只读诊断命令；远程登录（ssh）、重启、改配置等影响生产的动作不在白名单 → 停在安全点请示（AGENTS：超出授权先确认）。
+allowed_tools = ["Read", "Grep", "Glob", "Edit", "Write",
+                 "Bash(df:*)", "Bash(du:*)", "Bash(uptime)", "Bash(ping -c:*)",
+                 "Bash(dig:*)", "Bash(nslookup:*)", "Bash(curl -sI:*)"]
+disallowed_tools = []
+mcp_config = ""
+extra_dirs = []
+timeout_minutes = 30
+
+[[projects]]
+id = "ops"
+name = "魔芯科技 IT 运维"
+# 域名/证书/DNS 不放这里：邮件域名相关归 E0012 的 mail 项目，通用域名证书靠岗位职责匹配
+aliases = ["运维", "IT运维", "服务器", "磁盘", "硬盘", "存储", "内存", "CPU", "负载", "网络", "监控", "告警",
+           "巡检", "备份", "恢复", "部署", "故障", "宕机", "账号权限", "资产台账", "变更记录"]
+paths = ["workspace/operations-source"]
+notes = "主资料与正式交付在 operations-source（用户陆续放入，开工先看新增）；过程材料放其 _AI工作区/；连接信息只记保管位置不抄原文"

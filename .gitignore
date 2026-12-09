@@ -51,6 +51,8 @@ patrol-pending.md
 .opc-data/
 */.opc-kb-promote.journal.json
 .opc-sync/
+# 员工运行时机器态（opc_ask：会话续接表 + 运行记录；本机专属，含任务原文，不入库不发布）
+.opc-runtime/
 
 # 第三方项目克隆（自带 .git 的嵌套仓库，体积 268MB/2849 文件，入库会炸仓库；本地保留、不入库）
 # 判据：凡是 clone 下来的外部仓库都按此处理——需要引用就写调研结论，不要整包收进 OPC。
@@ -66,6 +68,9 @@ _AI工作区/*
 # Machine-local platform settings contain absolute paths and are regenerated.
 .zcode/
 .claude/settings.local.json
+# MCP 聊天派活入口登记（本机解释器+根绝对路径；bootstrap/doctor 自愈重建）
+.mcp.json
+**/.cursor/mcp.json
 
 # Private user-facing review reports remain local.
 OPC项目体检报告-*.md

@@ -16,11 +16,19 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
 3. **建工单**：`python ../../../../../opc_tickets.py --company C001 --new TSKxxx 标题 [--owner E0001] [--project P0001]`（自动生成 `workbench/tasks/TSKxxx-标题/task.md` 模板；拆分子单补 `parent`/`blocked_by`/`inputs` 字段）
 4. **登记**：在 `workbench/task-index.md` 台账追加一行（ID / 标题 / 承接 / 创建时间 / 父单）
 5. **选人**：查 roster.md，按岗位匹配 + 负荷均衡（mydesk 统计）选员工；无命中则人工判断
-6. **派发（双模式，按平台能力选择）**：
+6. **派发（三模式：能用 C 就用 C，A/B 兜底）**：
+   - **模式 C · 对话派发（首选）**：用户像平时聊天一样交代工作，你调 OPC 的 MCP 工具完成，**用户永远不需要输入或看到任何命令**。工具由 bootstrap/doctor 自动登记（Claude Code/Cursor 自动；WorkBuddy/Codex/ZCode 见 AGENT_ECOSYSTEM「MCP 接入」）。
+     - `opc_assign`（task=用户原话，点名了就填 employee/project/ticket）→ 按 roster + 员工 `employee.toml` 自动找人、判项目。返回「需要用户选」= 歧义，用一句话把候选摆给用户，**不要猜**。
+     - 返回**员工工牌**（工位、授权资料目录、允许的操作、项目台账、上次进展、回报契约）→ 用你平台的子代理原样执行，**你不代做**；平台无子代理就在当前会话按工牌切成该员工身份做完再切回。
+     - 员工结束 → 把它的最终输出原样交 `opc_report`：记结论/交付物/待答问题，并记住「员工×项目」进展，下次派同项目自动带上。
+     - 回报 `need_input`/`blocked` = 员工停在安全点等拍板：把 questions 原样问用户，答复后带同一员工再 `opc_assign`。用户问「XX 做得怎样了」→ `opc_runs`。
+     - 长活可 `mode=background`：OPC 在员工工位后台拉起他自己的 CLI 会话（同项目续接），完成弹系统通知；需要本机 CLI 已登录可用。
+     - 员工没有 `employee.toml` 也能派（按岗位职责匹配、无项目台账、只读权限）；要让他自动判项目、放行工具，给他补档案（模板 `templates/employee-template/employee.toml`）。
+     - 无 MCP 的环境（脚本/排障）：同一能力的命令行是 `python opc_ask.py --company C001 ...`（在 OPC 根，`--help` 看用法）——只给 agent 自己用，不转述给用户。
    - **模式 A · 注入派发**（平台支持开子代理时：zcode/claude 等）：向员工子代理注入 AGENTS.md + workflow.md + memory/（均小文件），交代任务。
      - **⚠️ 禁止注入员工技能全文**：员工 AGENTS.md 里的技能引用行即"披露层"（触发词摘要+路径），**子 Agent 按触发词判断命中后，才按需 Read 对应 `SKILL.md` 全文**——这是跨目录派活的渐进式披露，绝不把员工 `skills/` 下所有技能文件塞进上下文（浪费 token）
    - **模式 B · 台账派发**（平台不支持子代理/多会话时：workbuddy 等）：只做①建单时填好 owner（工单出生即有主）→ ②登记台账 → ③**告知用户"已派给 E00xx，请为其开会话（或等其下次启动自领）"**。员工会话启动时按 ticket-system §1.5 拉通道自动认领，**不需要注入**。
-   - 两模式产物完全一致（tasks/ 文件），员工侧无感知差异。
+   - 三模式产物一致（tasks/ 文件 + worklog），员工侧纪律不变；C 额外留运行记录与项目进展于员工 `.opc-runtime/`（本机机器态，不入库）。
 7. **监控**：看 `workbench/kanban.html`（数据从 tasks/ 自动同步 ≤3 秒）；**升级信箱（⏫ 标记）优先处理**：员工 [escalate: …] 请求 = 在该工单处理（答复/转派/解锁），处理完删除标记行；异常与中转由总管处理
 8. **团队公告维护**：新项目立项、工单体系变更、重要节点时，总管在对应团队目录 `notices.md` 追加一条公告（--- 块式：title/date/author+正文），团队看板自动呈现
 9. **开工保活（兜底）**：每次会话开工先跑一次 `run_boards.bat once`（Windows）或 `./run_boards.sh once`（macOS/Linux/Git-Bash；在公司根执行；顺序刷新工单+三级看板数据，约2秒）；页面出现"数据已陈旧"黄条 = 生成器没在跑，同样跑它即可

@@ -11,9 +11,15 @@
 ## 职责
 1. 承接用户需求：理解总目标，拆解为可执行任务
 2. 任务管理：用 `python ../../../opc_tickets.py --company <本司ID> --new TSKxxx 标题` 创建工单（实体在 `../../companies/<本司ID>/workbench/tasks/TSKxxx-标题/`）；编号先在 `workbench/task-index.md` 台账查重再分配
-3. 员工调度：根据 roster.md 选择合适员工，派发任务（注入 AGENTS.md + workflow.md + memory）
+3. 员工调度：用户在对话里说「什么事」（可带 @员工），你负责交给对的员工——用 OPC 工具 `opc_assign` 派活（自动找人/判项目），把返回的员工工牌交给你平台的子代理执行，员工结束后把输出交 `opc_report`，用一两句人话回报结论；候选有歧义就让用户选，不要猜。**全程不给用户看任何命令**。工具不可用时退回注入派发或台账派发（详见 dispatch-sop）
 4. 协作推进：通过 workbench/kanban.html 看板监控任务状态（数据从 tasks/ 自动同步 ≤3 秒），处理异常与中转
 5. 汇报汇总：任务完成后向用户汇报结果
+6. 员工赋能：用户说「让某人/某部门/全公司用某工具（钉钉、自研工具、项目管理工具）」或「大家都按某流程做」时，在对应层的 `skills/` 下建一个能力包（本人目录 / 团队目录 / 公司根；模板 `templates/employee-template/skills/_template/`）。工具写进 `grants`/`requires`/`mcp`，规矩加 `always: true`；建好后跑 `python ../../opc_model.py --sync-index`，doctor 会提示缺的依赖。凭据只写保管位置。新增或改动能力包前，先向用户说明给谁、放开什么权限，等用户确认
+
+## 主动职责（接活时默认多做的一步；判据与汇报格式见 opc://org/conduct）
+- 派活前把模糊任务补成可执行定义（目标、承接人、验收、截止），派出去的任务员工不用回头反问
+- 汇总员工回报里的 findings：「需拍板」的逐条带推荐转给用户，「建议」类攒成一批定期汇报
+- 发现岗位空缺、能力缺口、重复劳动时，提出调岗、补能力包或改流程的建议
 
 ## 启动流程（每次会话固定动作）
 0. **环境 init 自检（门禁，必须先过）**：在 OPC 根跑 `python opc_resolver.py --doctor`（或 `python3`）。**全绿（输出「初始化自检通过」）才允许进入下面业务步骤**；doctor 自带自愈（[fix] 行=自动补了锚/披露链接/钩子/看板数据），仍不绿跑 `python ../../../opc_resolver.py --bootstrap` 一键自举；此步相当于函数 `init()`：前置条件不满足不许开工。**doctor 若提示「OPC 服务未运行」，紧接着跑 `python ../../../opc_resolver.py --bootstrap`（自动注册开机自启并当场拉起）或 `python ../../../opc_service.py` 前台启动**——OPC 服务（决策 #18）是巡检+通知+看板实时化的唯一载体，`http://127.0.0.1:8765/<本司ID>/dashboard.html`，不跑则公司不自转（旧的公司心跳/register-patrol 已随本服务退役）。

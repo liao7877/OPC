@@ -38,6 +38,56 @@ away_mode = false
 keep_releases = 20        # 保留最近 N 个（current 指向的永远保留）
 min_age_seconds = 600     # 比这更新的不删：页面可能正在加载旧批次
 
+# ---- 员工运行时（opc_ask 消费；2026-12-09 决策：员工自带工位/工具/项目，用户只说「什么事、找谁」）----
+# 平台中立（P27）：各 Agent CLI 的命令行形状只写在这里，脚本零 CLI 名分支；接新平台 = 加一段。
+# 模板占位：{prompt} {session_id} {last_message_file}；"{options}" = 选项插入点；options 里 {value} = 员工 employee.toml 取值。
+# 员工侧配置（平台/模型/权限/工具/项目台账）在各员工目录 employee.toml。
+[agent_runtime]
+default_platform = "claude"
+notify = true               # 员工干完弹系统通知（复用巡检通知通道）
+
+[agent_runtime.platforms.claude]
+# 已核对 Claude Code 2.1.221 --help（2026-12-09）。无人值守：permission 默认映射 dontAsk = 白名单外一律拒绝，不弹窗卡死。
+command = ["claude", "-p", "{prompt}", "--output-format", "json", "{options}"]
+resume_command = ["claude", "-p", "{prompt}", "--output-format", "json", "--resume", "{session_id}", "{options}"]
+output = "json"
+result_field = "result"
+session_id_field = "session_id"
+error_field = "is_error"
+cost_field = "total_cost_usd"
+chain = "inject"            # 上级规范链由运行时经 --append-system-prompt 注入（不依赖平台按目录找钩子）
+# 剥离宿主会话变量：员工会话用 claude CLI 自己的登录、像在独立终端里启动，不继承总管会话的身份/通道。
+# 2026-12-09 实测：桌面 App 给子进程注入 ANTHROPIC_BASE_URL=本机转发代理，该代理只认宿主会话凭据，
+# 子进程沿用会 502；全继承则报未登录。故 ANTHROPIC_* 一并剥离。
+env_unset_prefixes = ["CLAUDECODE", "CLAUDE_CODE_", "CLAUDE_AGENT_SDK_", "CLAUDE_PID", "CLAUDE_EFFORT", "CLAUDE_CHROME_", "ANTHROPIC_"]
+permission_map = { default = "dontAsk" }
+# 本机直连 API 不通时在这里补网络变量（如代理；不要写密钥——密钥走 CLI 自己的登录）：
+# env_set = { HTTPS_PROXY = "http://127.0.0.1:7890" }
+
+[agent_runtime.platforms.claude.options]
+model = ["--model", "{value}"]
+permission_mode = ["--permission-mode", "{value}"]
+allowed_tool = ["--allowedTools", "{value}"]
+disallowed_tool = ["--disallowedTools", "{value}"]
+add_dir = ["--add-dir", "{value}"]
+mcp_config = ["--mcp-config", "{value}"]
+system_prompt = ["--append-system-prompt", "{value}"]
+
+[agent_runtime.platforms.codex]
+# 待核实（2026-12-09 仅核对 codex-cli 0.163.0 --help，未实跑）：`exec resume` 不接受 -s/--add-dir，
+# 故暂不续接（每次新开）；--json 事件里会话 ID 的类型/字段名未验证。Codex 原生按目录层级读 AGENTS.md。
+command = ["codex", "exec", "--json", "--skip-git-repo-check", "-o", "{last_message_file}", "{options}", "{prompt}"]
+output = "jsonl"
+session_event_type = "thread.started"
+session_event_key = "thread_id"
+chain = "native"
+permission_map = { default = "read-only", dontAsk = "read-only", plan = "read-only", acceptEdits = "workspace-write" }
+
+[agent_runtime.platforms.codex.options]
+model = ["-m", "{value}"]
+permission_mode = ["-s", "{value}"]
+add_dir = ["--add-dir", "{value}"]
+
 # ---- 巡检报警（opc_patrol 消费）----
 [patrol]
 notify = true        # A+ 档：发现异常弹系统通知（Win Toast / macOS / Linux notify-send，失败不影响巡检）

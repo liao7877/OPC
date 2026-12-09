@@ -1,0 +1,22 @@
+# 员工运行时档案（opc_ask 消费；可选——没有也能被派活，只是按岗位职责匹配、无项目台账、最小权限）。
+# 人设与职责以 AGENTS.md 为准；本文件只管怎么把员工拉起来干活：平台、权限、工具、负责的项目、资料在哪。
+# 路径相对本员工目录（也可写 opc://）；本机链接自动解析到真实目录并授权访问。
+
+[runtime]
+platform = ""                 # 空 = opc.toml [agent_runtime].default_platform
+model = ""                    # 空 = 平台默认
+permission_mode = "default"   # default = 白名单外一律拒绝；acceptEdits = 授权目录内编辑自动放行；plan = 只读规划
+allowed_tools = ["Read", "Grep", "Glob"]   # 例：加 "Edit"、"Write"、"Bash(python3 skills/<技能>/scripts/x.py:*)"
+disallowed_tools = []
+mcp_config = ""               # 本员工专用 MCP 配置文件（相对路径）
+extra_dirs = []               # 项目之外还需访问的目录
+timeout_minutes = 30
+
+# 项目台账：一个员工可负责多个项目。别名用于从任务原话自动判项目；判不出时员工自己对照台账判断。
+# [[projects]]
+# id = "example"               # 字母数字 _ -，作为会话续接的键（同员工×同项目自动接上次的对话）
+# name = "示例项目"
+# aliases = ["别名1", "关键词2"]
+# paths = ["workspace/example-source"]
+# opc_project = ""             # 对应公司项目实体 ID（如 P0004），可空
+# notes = "一句话：资料怎么看、注意什么"

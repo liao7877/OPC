@@ -119,6 +119,25 @@ New-Item -ItemType Junction -Path "{层级}\.workbuddy\skills" -Target "{层级}
 
 ---
 
+## 四点四、MCP 接入：聊天派活入口
+
+用户在任意可视化 Agent 里像平时聊天一样派活，靠的是 OPC 的 MCP 服务 `opc_mcp.py`（stdio，纯标准库，工具 `opc_team / opc_assign / opc_report / opc_runs`，`initialize` 自带宿主使用说明）。**用户不输入命令**；登记是一次性的机器动作。
+
+| 平台 | 登记方式 | 状态 |
+|---|---|---|
+| Claude Code（CLI/桌面/IDE） | 项目级 `.mcp.json`（OPC 根 + 各公司目录），`.claude/settings.json` 的 `enabledMcpjsonServers` 预先放行 | bootstrap/doctor 自动 ✅ |
+| Cursor | 项目级 `.cursor/mcp.json`（同上两处） | 自动写入；界面生效待核实 ⏳ |
+| WorkBuddy / Codex / ZCode | 用户级或位置未核实 → 不盲写；在平台的 MCP 设置里手动添加一次 | 待核实 ⏳ |
+
+手动添加时填（命令与参数取自 `.mcp.json` 里的 `opc` 条目，换机器以本机为准）：
+- 命令：Python ≥3.11 解释器绝对路径；参数：`<OPC 根>/opc_mcp.py`
+- 可选环境变量 `OPC_COMPANY=<公司 ID>`（不填 = 用户没点名公司时取 opc.toml 第一家）
+- Codex 形如 `~/.codex/config.toml` 的 `[mcp_servers.opc]`（command/args/env）——**待核实**后再写进 bootstrap
+
+宿主没有子代理能力时，按工牌在当前会话切换为员工身份完成（见 `opc_mcp.py` 使用说明）；不支持 MCP 的平台退回总管 dispatch-sop 模式 A/B。
+
+---
+
 ## 四点五、平台能力边界与系统适配（实测沉淀 2026-08-28）
 
 **workbuddy 子代理限制**（影响三条链路，系统已按"异步文件协作为主"适配）：

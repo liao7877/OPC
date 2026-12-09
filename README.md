@@ -21,9 +21,13 @@ OPC 不是某个具体产品，而是一套**方法论 + 目录规范 + 技能�
 ```
 OPC/
 ├── AGENTS.md / MAINTAINER.md  # 根规范：AGENTS=全员规则（每次会话注入）；MAINTAINER=机制维护者手册（总管/维护者按需读）
+├── CONDUCT.md              # 员工职业守则：带方案来、自主分级、主动发现、岗位主动性（opc://org/conduct）
+├── FILES.md                # 文件与资料规范：给人看/给 agent 看放哪、格式、写法、版本（opc://org/files）
 ├── AGENT_ECOSYSTEM.md      # 多 Agent 平台接入规范（WorkBuddy/Claude Code/Codex 目录、披露机制、junction 接法）
 ├── PRINCIPLES.md           # 组织级设计原则（P1~P31：架构哲学/技能体系/工程实践/协作流程/红线/跨平台/内容治理）
 ├── MECHANISM_PLAN.md       # 机制方案（运行 / 协作 / 派活机制的设计与规划）
+├── opc_mcp.py              # 聊天派活入口（MCP 服务）：在任意可视化 Agent 里对话派活，自动登记
+├── opc_ask.py              # 员工运行时内核：找人/判项目/员工工牌/回报与项目进展/后台 CLI 会话
 ├── opc_resolver.py / opc_model.py / opc_tickets.py / opc_dashboards.py  # 命名空间运行时 + 机制层生成器（公司目录零机制代码）
 ├── companies/C001/          # 示例公司稳定锚（junction→真实公司目录）：完整跑通的 AI 自动化公司
 │   ├── company.md          #   公司档案（定位 / 编制 / 边界）

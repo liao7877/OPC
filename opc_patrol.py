@@ -354,6 +354,13 @@ def find(ctx):
     except Exception as e:      # 体检失败不拖垮整轮巡检，但必须可见（防静默失能）
         ctx.findings.append(_mk(14, f"知识库体检异常（机制层故障，需人工排查）：{e!r}", ref="kb-audit"))
 
+    # 19) 工位整洁度（opc://org/files）：乱放的文件 / 项目资料缺导航——只提示 owner 自己整理（P29）
+    try:
+        for it in opc_model.workspace_audit(ctx.cfg.home_abs):
+            ctx.findings.append(_mk(19, it["msg"], ref=it["ref"], owner=it["eid"]))
+    except Exception as e:
+        ctx.findings.append(_mk(19, f"工位整洁度检查异常（机制层故障，需人工排查）：{e!r}", ref="workspace-audit"))
+
     # 注：KB.md 结构漂移**不进自动巡检**（2026-08-30 实测撤销）。KB.md 是自由文本，
     # 含反例（`草稿/` `已归档/` 是"不许这么建"的反面示例）与兄弟目录（`memory/`），
     # 正则提取实测 28 条全误报、0 真阳——自动告警只会淹看板（P29）。
@@ -505,7 +512,11 @@ def notify_user(ctx, summary):
     Linux 走 notify-send；任何失败只打印提示，绝不影响巡检主流程（P11：通知是增益不是依赖）。
     B 阶段（自动处置）扩展位见 opc.toml [patrol].actor，本函数只管「让人知道」。"""
     title = "OPC 巡检 %s：%d 项待办" % (ctx.cid, len(ctx.findings))
-    text = summary[:180]
+    return send_notification(title, summary[:180])
+
+
+def send_notification(title, text):
+    """跨平台系统通知（巡检报警与员工运行时完工回报共用）；失败只打印提示，返回 bool。"""
     try:
         if sys.platform.startswith("win"):
             _notify_windows(title, text)
@@ -519,7 +530,7 @@ def notify_user(ctx, summary):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
     except Exception as e:
-        print(f"  [提示] 系统通知发送失败（不影响巡检结果）：{e}")
+        print(f"  [提示] 系统通知发送失败（不影响主流程）：{e}")
         return False
 
 

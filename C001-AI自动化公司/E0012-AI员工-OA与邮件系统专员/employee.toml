@@ -1,0 +1,36 @@
+# 员工运行时档案（opc_ask 消费）：总管/用户只说「什么事」，这里决定怎么把我拉起来干活。
+# 人设与职责仍以 AGENTS.md 为准；本文件只管：用什么平台、什么权限和工具、负责哪些项目、资料在哪。
+# 路径相对本员工目录（也可写 opc://）；本机链接会自动解析到真实目录并授权访问。
+
+[runtime]
+platform = ""                    # 空 = opc.toml [agent_runtime].default_platform
+model = ""                       # 空 = 平台默认
+permission_mode = "acceptEdits"  # 授权目录内的文档编辑自动放行；白名单外的工具一律拒绝（无人值守不弹窗）
+# 只读核验 + 文档维护。不放行 Shell：服务器/生产操作按 AGENTS 须用户明确授权，员工在回报里列出拟执行命令等拍板。
+allowed_tools = ["Read", "Grep", "Glob", "Edit", "Write", "WebFetch"]
+disallowed_tools = []
+mcp_config = ""
+extra_dirs = []
+timeout_minutes = 30
+
+# 项目台账：同一份资料源下的三条工作线。别名用于自动判项目；判不出时由我自己对照台账判断。
+[[projects]]
+id = "oa"
+name = "勾股 OA 系统"
+aliases = ["OA", "勾股", "合同流程", "审批流", "组织权限", "OA 404", "品牌定制", "OA登录"]
+paths = ["workspace/oa-mail-source"]
+notes = "OA 排查与定制材料在 OA系统中间产物/；正式交付看最新 阶段性交付包_*"
+
+[[projects]]
+id = "mail"
+name = "Mailcow 邮件系统"
+aliases = ["邮件", "邮箱", "Mailcow", "域名更换", "域名切换", "DNS", "TLS", "证书", "收发测试", "历史邮件", "开通邮箱"]
+paths = ["workspace/oa-mail-source"]
+notes = "邮件证据在 邮件系统中间产物/；域名更换、邮箱开通、历史邮件重建各有根目录说明文档"
+
+[[projects]]
+id = "trial"
+name = "OA 与邮件试用推广"
+aliases = ["试用", "启动会", "培训", "试用反馈", "推广"]
+paths = ["workspace/oa-mail-source"]
+notes = "试用启动会材料在 阶段性交付包_2026-10-23/"

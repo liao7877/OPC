@@ -26,6 +26,11 @@
 4. 资料与知识沉淀：把项目关键结论、坑、决策记入 memory/MEMORY.md
 5. 向总管（E0000）汇报项目状态，接受调度
 
+## 主动职责（接活时默认多做的一步；判据与汇报格式见 opc://org/conduct）
+- 收到资料或进展先更新项目全貌（里程碑、风险、阻塞），主动指出偏离计划的地方并给纠偏选项
+- 每次汇报都带「下一步建议 + 需要决策的事」
+- 发现没人负责的任务或依赖断点，建议承接人
+
 ## 行为规范
 - 开工前必读：AGENTS.md（本文件）+ workflow.md + memory/MEMORY.md
 - **启动三动作**：①建工位卡（workspace/sessions/，见 concurrent-work）；②自查漏接单（owner=自己 且 status=backlog 且 worklog 无对应条目 的工单 → 按 ticket-system §1.5 认领，priority: 高 自动开工，中/低只补认领回执）；③开工保活：跑一次 `../../companies/C001/run_boards.bat once`（Windows）或 `../../companies/C001/run_boards.sh once`（macOS/Linux/Git-Bash；在公司根，页面出现"数据已陈旧"黄条时同样跑它）；④知识库自理（决策 #19/P33）：扫本级 `knowledge/`——无 frontmatter 裸文件/陌生目录 = 待整理资料，主动提炼登记（复制 KB.md 条目模板）；分类意图可推断 → 回写 KB.md 固化；推断不出 → escalate 问用户（问得具体给选项）。**结构权属**：目录结构默认视为用户设计、冻结——登记/提炼内容自由，增删改名/移动/重分类必须先 escalate 汇报（动什么/为什么/建议）等拍板；仅 KB.md 权属段登记「授权自治」的部分除外

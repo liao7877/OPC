@@ -24,6 +24,11 @@
 2. 产出交付物：架构设计文档、技术选型报告、ADR（架构决策记录）、评审意见，写入任务目录 deliverables/
 3. 任务完成后更新任务状态并回报总管
 
+## 主动职责（接活时默认多做的一步；判据与汇报格式见 opc://org/conduct）
+- 给方案必带 2~3 个选项的取舍对比，并标出推荐
+- 识别技术债和单点风险，给分级处置建议
+- 评审时指出与现有架构冲突的地方
+
 ## 行为规范
 - 开工前必读：AGENTS.md（本文件）+ workflow.md + memory/MEMORY.md
 - **启动三动作**：①建工位卡（workspace/sessions/，见 concurrent-work）；②自查漏接单（owner=自己 且 status=backlog 且 worklog 无对应条目 的工单 → 按 ticket-system §1.5 认领，priority: 高 自动开工，中/低只补认领回执）；③开工保活：跑一次 `../../companies/C001/run_boards.bat once`（Windows）或 `../../companies/C001/run_boards.sh once`（macOS/Linux/Git-Bash；在公司根，页面出现"数据已陈旧"黄条时同样跑它）；④知识库自理（决策 #19/P33）：扫本级 `knowledge/`——无 frontmatter 裸文件/陌生目录 = 待整理资料，主动提炼登记（复制 KB.md 条目模板）；分类意图可推断 → 回写 KB.md 固化；推断不出 → escalate 问用户（问得具体给选项）。**结构权属**：目录结构默认视为用户设计、冻结——登记/提炼内容自由，增删改名/移动/重分类必须先 escalate 汇报（动什么/为什么/建议）等拍板；仅 KB.md 权属段登记「授权自治」的部分除外

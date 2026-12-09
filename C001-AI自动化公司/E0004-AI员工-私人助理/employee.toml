@@ -1,0 +1,22 @@
+# 员工运行时档案（opc_ask 消费）：总管/用户只说「什么事」，这里决定怎么把我拉起来干活。
+# 人设与职责仍以 AGENTS.md 为准；本文件只管：用什么平台、什么权限和工具、负责哪些项目、资料在哪。
+
+[runtime]
+platform = ""
+model = ""
+permission_mode = "acceptEdits"
+# 工作台读写只走技能执行器 wb.py（技能铁律：不手调 API）；授权范围以 personal-workbench 技能为准。
+allowed_tools = ["Read", "Grep", "Glob", "Edit", "Write",
+                 "Bash(python3 skills/personal-workbench/scripts/wb.py:*)",
+                 "Bash(python skills/personal-workbench/scripts/wb.py:*)"]
+disallowed_tools = []
+mcp_config = ""
+extra_dirs = []
+timeout_minutes = 20
+
+[[projects]]
+id = "workbench"
+name = "用户个人工作台"
+aliases = ["工作台", "个人工作台", "待办", "事项", "计划", "想法", "提醒", "收事", "收工", "日程", "备忘"]
+paths = ["skills/personal-workbench", "_AI工作区/个人工作台"]
+notes = "执行器用工位内相对路径调用（仅此形式已放行）：python3 skills/personal-workbench/scripts/wb.py <子命令>；先 state 确认在位；接入与导航见 _AI工作区/个人工作台/接入与导航.md"

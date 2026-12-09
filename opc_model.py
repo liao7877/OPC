@@ -630,8 +630,20 @@ def build_indexes(company_root):
 # INDEX.md 是投影/生成物，登记这个动作消失）
 # ---------------------------------------------------------------------------
 
+def _as_list(v):
+    if isinstance(v, list):
+        return [str(x).strip() for x in v if str(x).strip()]
+    return [v.strip()] if isinstance(v, str) and v.strip() else []
+
+
 def list_skills(layer_dir):
-    """扫 {layer}/skills/*/SKILL.md -> [{name, desc, triggers, summary}]。
+    """扫 {layer}/skills/*/SKILL.md -> [{name, desc, triggers, summary, grants, requires, mcp, always, dir}]。
+
+    能力包字段（可选；技能即插件——放在哪层，哪层的员工就拥有它）：
+      grants   工具权限，如 ["Bash(dws:*)", "mcp__pm"]：拥有此技能的员工运行时自动放行
+      requires 依赖的本机命令，如 [dws]：doctor 检查是否已装
+      mcp      技能目录内的 MCP 片段文件（{"mcpServers": {...}}）：员工后台会话自动挂载
+      always   true = 规矩/流程类，开工即读全文必须遵守（不等触发词）
 
     triggers/summary 读 frontmatter 结构化字段；缺失时回退从 description 的
     「触发词：…」段解析（仅展示兜底，行为依赖一律以结构化字段为准）。
@@ -653,7 +665,73 @@ def list_skills(layer_dir):
                         if w.strip(" 、，,;；")] if m else []
         summary = str(fm.get("summary") or (desc.split("。")[0] + "。" if desc else ""))
         out.append({"name": str(fm.get("name") or d.name),
-                    "desc": desc, "triggers": triggers, "summary": summary})
+                    "desc": desc, "triggers": triggers, "summary": summary,
+                    "grants": _as_list(fm.get("grants")), "requires": _as_list(fm.get("requires")),
+                    "mcp": str(fm.get("mcp") or "").strip(),
+                    "always": str(fm.get("always") or "").strip().lower() in ("true", "yes", "1", "是"),
+                    "dir": str(d)})
+    return out
+
+
+def roster_teams(company_dir):
+    """roster「团队」列 -> {员工ID: [团队ID...]}（员工→团队的唯一真相；团队级技能按此下发）。"""
+    import opc_resolver
+    emp_pfx = opc_resolver.entity_types().get("employee", "E")
+    team_pfx = opc_resolver.entity_types().get("team", "T")
+    cd = Path(company_dir)
+    roster = next((r for r in [cd / f"{emp_pfx}0000" / "roster.md"] +
+                   [d / "roster.md" for d in sorted(cd.iterdir()) if d.is_dir() and d.name.startswith(f"{emp_pfx}0000")]
+                   if r.is_file()), None) if cd.is_dir() else None
+    out, cols = {}, None
+    for line in (_read(roster).splitlines() if roster else []):
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cols is None:
+            norm = [re.sub(r"[*\s]+", "", c) for c in cells]
+            cols = (next((i for i, c in enumerate(norm) if c in ("员工ID", "ID")), 0),
+                    next((i for i, c in enumerate(norm) if c == "团队"), None))
+            continue
+        eid = cells[cols[0]] if len(cells) > cols[0] else ""
+        if not re.match(rf"^{emp_pfx}\d+$", eid) or cols[1] is None or len(cells) <= cols[1]:
+            continue
+        out[eid] = re.findall(rf"{team_pfx}\d+", cells[cols[1]])
+    return out
+
+
+def employee_skill_layers(company_dir, emp_dir):
+    """员工可用技能的全部来源层 -> [(层级标签, 层目录, URI 前缀或 None)]，近→远：本人 > 所在团队 > 公司。"""
+    import opc_resolver
+    cd, ed = Path(company_dir), Path(emp_dir)
+    m = re.match(r"^([A-Za-z]+\d+)", ed.name)
+    eid = m.group(1) if m else ""
+    layers = [("本人", str(ed), None)]
+    for tid in roster_teams(cd).get(eid, []):
+        td = next((d for d in sorted(cd.iterdir()) if d.is_dir() and re.match(rf"^{tid}(?:-|$)", d.name)), None)
+        if td is not None:
+            layers.append((f"团队 {tid}", str(td), ("team", tid)))
+    layers.append(("公司", str(cd), ("company", None)))
+    return layers
+
+
+def employee_skills(company_dir, emp_dir, cid=None):
+    """员工拥有的全部技能（能力包）：本人 + 所在团队 + 公司；同名近层覆盖远层（OverlayFS 语义）。
+    每项附 level（来源层）与 ref（opc:// 引用；无 cid 时为相对/绝对路径）。"""
+    seen, out = set(), []
+    for label, layer, scope in employee_skill_layers(company_dir, emp_dir):
+        for sk in list_skills(layer):
+            if sk["name"] in seen:
+                continue
+            seen.add(sk["name"])
+            if scope and cid:
+                kind, tid = scope
+                ref = (f"opc://company:{cid}/skill/{Path(sk['dir']).name}" if kind == "company"
+                       else f"opc://company:{cid}/team/{tid}/skills/{Path(sk['dir']).name}/SKILL.md")
+            elif scope:
+                ref = str(Path(sk["dir"]) / "SKILL.md")
+            else:
+                ref = f"skills/{Path(sk['dir']).name}/SKILL.md"
+            out.append({**sk, "level": label, "ref": ref})
     return out
 
 
@@ -701,36 +779,37 @@ def sync_index(root, cid=None):
             cid_here = None      # 模板占位符/非法 ID：不用 opc://，全走相对路径
         if cid and cid_here != cid:
             continue
-        company_skills = None
         for layer, is_company in _skill_layers_with_scope(comp):
-            skills = list_skills(layer)
             if is_company:
-                company_skills = skills
-                rows = skills
+                rows = [{**sk, "level": "公司", "ref": (f"opc://company:{cid_here}/skill/{Path(sk['dir']).name}"
+                                                       if cid_here else f"skills/{Path(sk['dir']).name}/SKILL.md")}
+                        for sk in list_skills(layer)]
             else:
-                rows = skills + (company_skills or [])
+                rows = employee_skills(comp, layer, cid_here)
+                if not cid_here:     # 模板：公司/团队级走相对公司根的路径，不落绝对路径
+                    rows = [{**r, "ref": os.path.relpath(r["ref"], layer).replace(os.sep, "/")
+                             if os.path.isabs(r["ref"]) else r["ref"]} for r in rows]
             if not rows:
                 continue
             lines = [
                 "<!-- 本文件由 `python opc_model.py --sync-index` 生成，勿手改。",
-                "     技能元数据的唯一真相在各 SKILL.md frontmatter（triggers/summary）。",
+                "     技能元数据的唯一真相在各 SKILL.md frontmatter（triggers/summary/grants/always）。",
                 f"     重新生成：python opc_model.py --sync-index{(' --company ' + cid_here) if cid_here else ''} -->",
                 "",
                 f"# 技能披露索引（{Path(layer).name if not is_company else '公司级'}）",
                 "",
+                "> 「必守」= 开工即读全文并遵守；其余命中触发词才读。「工具」= 拥有此技能即放行的工具权限。",
+                "",
                 "| 技能 | 触发词（命中即加载） | 摘要 | 路径 |",
                 "|---|---|---|---|",
             ]
-            for s in rows:
-                if is_company:
-                    path = f"opc://company:{cid_here}/skill/{s['name']}" if cid_here else f"skills/{s['name']}/SKILL.md"
-                else:
-                    own = {x["name"] for x in skills}
-                    path = (f"opc://company:{cid_here}/skill/{s['name']}"
-                            if s["name"] not in own and cid_here else f"skills/{s['name']}/SKILL.md")
-                lines.append("| **%s** | %s | %s | `%s` |" % (
-                    s["name"], "、".join(s["triggers"]) or "—",
-                    s["summary"] or s["desc"][:40], path))
+            for s_ in rows:
+                tag = "" if s_["level"] in ("本人", "公司") or is_company else f"（{s_['level']}）"
+                tag += "【必守】" if s_.get("always") else ""
+                tools = f"｜工具：{'、'.join(s_['grants'])}" if s_.get("grants") else ""
+                lines.append("| **%s**%s | %s | %s%s | `%s` |" % (
+                    s_["name"], tag, "开工即读" if s_.get("always") else ("、".join(s_["triggers"]) or "—"),
+                    s_["summary"] or s_["desc"][:40], tools, s_["ref"]))
             lines.append("")
             idx = Path(layer) / "skills" / "INDEX.md"
             tmp = f"{idx}.{os.getpid()}.{time.time_ns()}.tmp"   # 同上：多写者不互踩
@@ -1013,6 +1092,65 @@ def _kb_entry_age(path):
         return (_dt.date.today() - mt.date()).days
     except OSError:
         return None
+
+
+# ---------------------------------------------------------------------------
+# 工位整洁度（opc://org/files）：机器只发现，整理由员工自己做（P29）
+# ---------------------------------------------------------------------------
+
+WORKSTATION_SKELETON = frozenset({"AGENTS.md", "CLAUDE.md", "workflow.md", "employee.toml", "README.md",
+                                  "mydesk.html", "mydesk-data.js", "knowledge", "memory", "skills",
+                                  "workspace", "_AI工作区"})
+NAV_FILE_RE = re.compile(r"^(readme|index)(\.\w+)?$|导航", re.I)
+NAV_MIN_ENTRIES = 3      # 资料少于这个数不强求导航
+
+
+def workspace_audit(company_dir):
+    """员工工位与其项目资料目录的整洁度 -> [{eid, ref, msg}]。
+    ① 工位根目录只放骨架（WORKSTATION_SKELETON + 隐藏目录），其余是乱放的文件；
+    ② employee.toml 登记的项目资料目录有内容却没有导航文件（README / INDEX / *导航*）。
+    总管工位（xx0000）是公司公共区管理者，结构另有约定，不查。"""
+    import opc_resolver
+    pfx = opc_resolver.entity_types().get("employee", "E")
+    try:
+        import tomllib
+    except ImportError:          # 3.10 以下解释器：只做 ①
+        tomllib = None
+    out = []
+    cd = Path(company_dir)
+    for d in sorted(cd.iterdir()) if cd.is_dir() else []:
+        m = re.match(rf"^({pfx}\d+)(?:-|$)", d.name)
+        if not d.is_dir() or not m or m.group(1).endswith("0000"):
+            continue
+        eid = m.group(1)
+        stray = sorted(e.name for e in d.iterdir() if not e.name.startswith(".") and e.name not in WORKSTATION_SKELETON)
+        if stray:
+            out.append({"eid": eid, "ref": f"{eid}:root",
+                        "msg": f"{eid} 工位根目录有 {len(stray)} 个非骨架文件：{'、'.join(stray[:5])}"
+                               f"{' 等' if len(stray) > 5 else ''}——按 opc://org/files 移到项目主目录或 _AI工作区/"})
+        prof = d / "employee.toml"
+        if tomllib is None or not prof.is_file():
+            continue
+        try:
+            projects = tomllib.loads(_read(prof)).get("projects") or []
+        except Exception:
+            continue
+        seen = set()
+        for p in projects:
+            for ref in p.get("paths") or []:
+                try:
+                    real = os.path.realpath(opc_resolver.resolve(ref) if str(ref).startswith("opc://") else d / ref)
+                except Exception:
+                    continue
+                if real in seen or not os.path.isdir(real) or real.startswith(os.path.realpath(d / "skills")):
+                    continue
+                seen.add(real)
+                entries = [e for e in os.listdir(real) if not e.startswith(".")]
+                if len(entries) >= NAV_MIN_ENTRIES and not any(NAV_FILE_RE.search(e) for e in entries):
+                    out.append({"eid": eid, "ref": f"{eid}:nav:{ref}",
+                                "msg": f"{eid} 项目「{p.get('name') or p.get('id')}」资料目录 {ref} 有 {len(entries)} 项却没有导航文件"
+                                       f"（README / 接入与导航）——人找不到最新版，按 opc://org/files §2 补上"})
+    return out
 
 
 def kb_audit(root, cid=None, cfg=None):
@@ -1335,6 +1473,7 @@ def discover_companies(opc_root):
 
 def selftest():
     """内置自测：frontmatter 子集契约 + extract_id 双格式 + 技能发现。全过返回 0。"""
+    import shutil
     import tempfile
     ok = True
 
@@ -1456,6 +1595,27 @@ def selftest():
             "参见 opc://company:C999/knowledge/报价三板斧.md" + NL, encoding="utf-8")
         wrote = sync_kb_index(str(root))
         check("sync_kb_index 公司级 + 员工级各一份", len(wrote) == 2)
+        ws = Path(tempfile.mkdtemp())
+        try:
+            e1, e0 = ws / "E0007-x", ws / "E0000-总管"
+            for d_ in (e1 / "skills", e1 / "src", e0):
+                d_.mkdir(parents=True)
+            (e1 / "AGENTS.md").write_text("x", encoding="utf-8")
+            (e1 / "方案草稿.docx").write_text("x", encoding="utf-8")
+            (e0 / "roster.md").write_text("x", encoding="utf-8")
+            for n_ in ("a.md", "b.md", "c.md"):
+                (e1 / "src" / n_).write_text("x", encoding="utf-8")
+            (e1 / "employee.toml").write_text('[[projects]]\nid = "p"\nname = "甲"\npaths = ["src", "src"]\n', encoding="utf-8")
+            got = workspace_audit(ws)
+            check("工位整洁：乱放文件被发现、总管工位不查、骨架不误报",
+                  len([g for g in got if g["ref"] == "E0007:root"]) == 1 and "方案草稿.docx" in got[0]["msg"]
+                  and "AGENTS.md" not in got[0]["msg"] and not any(g["eid"] == "E0000" for g in got))
+            check("工位整洁：项目资料缺导航（同一目录只报一次）",
+                  len([g for g in got if ":nav:" in g["ref"]]) == 1)
+            (e1 / "src" / "README.md").write_text("x", encoding="utf-8")
+            check("工位整洁：有导航即不报", not any(":nav:" in g["ref"] for g in workspace_audit(ws)))
+        finally:
+            shutil.rmtree(ws, ignore_errors=True)
         idx = (kb / "INDEX.md").read_text(encoding="utf-8")
         check("索引收录条目", "报价三板斧" in idx)
         check("tag 归一（任务 → 工单，留痕原词）", "工单" in idx and "归一自：任务" in idx)
