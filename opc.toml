@@ -32,6 +32,12 @@ away_mode = false
 #   副署人（路线 3）= 将来 notify_channels 增加通道即可（各公司可不同，分公司路由）；
 #   预授权清单 [delegation] = 将来扩展位：把「不在场」变「授权范围」，每一条都是真授权，默认空。
 
+# ---- 看板投影 release 保留（opc_projection 消费；release 是可重建的本地产物，已 gitignore）----
+# 每轮生成发布一个不可变 release；不清理会无限增长并拖慢所有全文扫描（2026-12-09 实测 2815 个 / 562MB）。
+[projection]
+keep_releases = 20        # 保留最近 N 个（current 指向的永远保留）
+min_age_seconds = 600     # 比这更新的不删：页面可能正在加载旧批次
+
 # ---- 巡检报警（opc_patrol 消费）----
 [patrol]
 notify = true        # A+ 档：发现异常弹系统通知（Win Toast / macOS / Linux notify-send，失败不影响巡检）

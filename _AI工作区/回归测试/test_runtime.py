@@ -320,6 +320,56 @@ class StartupTests(unittest.TestCase):
             self.assertEqual(run.call_args.kwargs['timeout'],10)
 
 
+
+class ProjectionRetentionTests(unittest.TestCase):
+    """2026-12-09: releases must not grow without bound (2815 dirs slowed every session gate)."""
+    def _release(self, releases, name, age, now):
+        d = releases/name
+        (d/'artifacts').mkdir(parents=True)
+        (d/'manifest.json').write_text('{}', encoding='utf-8')
+        os.utime(d, (now - age, now - age))
+        return d
+
+    def test_prune_keeps_newest_current_and_young(self):
+        import opc_projection as projection
+        with tempfile.TemporaryDirectory(prefix='opc_proj_') as tmp:
+            company = Path(tmp)/'C888'
+            releases = company/'.opc-data'/'releases'
+            now = time.time()
+            names = [f'20260101T0000{i:02d}-aaaa{i:04d}' for i in range(10)]   # sortable: index 9 newest
+            for i, n in enumerate(names):
+                self._release(releases, n, age=3600, now=now)
+            young = self._release(releases, '20250101T000000-young000', age=5, now=now)  # oldest name, fresh mtime
+            current = names[1]
+            (company/'.opc-data'/'current.js').write_text(
+                'window.OPC_CURRENT = ' + json.dumps({'batch_id': current, 'base': f'releases/{current}/'}) + ';\n',
+                encoding='utf-8')
+            stale_stage = company/'.opc-data'/'staging'/'crashed'
+            stale_stage.mkdir(parents=True)
+            os.utime(stale_stage, (now - 7200, now - 7200))
+            removed = projection.prune_releases(company, keep=3, min_age_seconds=600, now=now)
+            left = sorted(p.name for p in releases.iterdir())
+            self.assertEqual(set(left), set(names[-3:]) | {current, young.name})
+            self.assertEqual(len(removed), 10 - 3 - 1)
+            self.assertFalse(stale_stage.exists())
+
+    def test_retention_reads_opc_toml(self):
+        import opc_projection as projection
+        with tempfile.TemporaryDirectory(prefix='opc_proj_cfg_') as tmp:
+            (Path(tmp)/'opc.toml').write_text('[projection]\nkeep_releases = 7\nmin_age_seconds = 30\n', encoding='utf-8')
+            company = Path(tmp)/'C888'
+            company.mkdir()
+            self.assertEqual(projection._retention_config(company), (7, 30.0))
+
+    def test_full_text_scans_skip_generated_data(self):
+        self.assertIn('.opc-data', resolver.NON_DOC_DIRS)
+        with tempfile.TemporaryDirectory(prefix='opc_scan_') as tmp:
+            junk = Path(tmp)/'.opc-data'/'releases'/'b1'
+            junk.mkdir(parents=True)
+            (junk/'x.md').write_text('opc://company:C999/skill/none', encoding='utf-8')
+            self.assertEqual(resolver.scan_refs(tmp), {})
+
+
 if __name__ == '__main__':
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):

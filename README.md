@@ -20,6 +20,7 @@ OPC 不是某个具体产品，而是一套**方法论 + 目录规范 + 技能�
 
 ```
 OPC/
+├── AGENTS.md / MAINTAINER.md  # 根规范：AGENTS=全员规则（每次会话注入）；MAINTAINER=机制维护者手册（总管/维护者按需读）
 ├── AGENT_ECOSYSTEM.md      # 多 Agent 平台接入规范（WorkBuddy/Claude Code/Codex 目录、披露机制、junction 接法）
 ├── PRINCIPLES.md           # 组织级设计原则（P1~P31：架构哲学/技能体系/工程实践/协作流程/红线/跨平台/内容治理）
 ├── MECHANISM_PLAN.md       # 机制方案（运行 / 协作 / 派活机制的设计与规划）

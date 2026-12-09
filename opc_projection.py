@@ -17,6 +17,12 @@ import opc_model
 
 SCHEMA_VERSION = 1
 DATA_NAMES = ("tasks-data.json", "tasks-data.js", "dashboard-data.js")
+# Retention (opc.toml [projection] overrides). Releases are rebuildable local artifacts;
+# without pruning every generate cycle leaks one directory (2026-12-09: 2815 releases / 562MB
+# made every full-text scan in doctor/session-gate walk 64k files).
+DEFAULT_KEEP_RELEASES = 20
+DEFAULT_MIN_AGE_SECONDS = 600       # a page may still be fetching an older release
+STALE_STAGING_SECONDS = 3600        # abandoned staging dirs (crash mid-publish)
 
 
 def _sha256(path: Path) -> str:
@@ -36,6 +42,68 @@ def _safe_rel(rel: str) -> str:
 
 def _data_root(company: str | os.PathLike) -> Path:
     return Path(company) / ".opc-data"
+
+
+def _retention_config(company: Path) -> tuple[int, float]:
+    """Read [projection] keep_releases / min_age_seconds from the OPC root opc.toml."""
+    keep, min_age = DEFAULT_KEEP_RELEASES, float(DEFAULT_MIN_AGE_SECONDS)
+    try:
+        import tomllib
+        for d in (company, *company.parents):
+            manifest = d / "opc.toml"
+            if manifest.is_file():
+                with manifest.open("rb") as fh:
+                    cfg = tomllib.load(fh).get("projection") or {}
+                keep = max(1, int(cfg.get("keep_releases", keep)))
+                min_age = max(0.0, float(cfg.get("min_age_seconds", min_age)))
+                break
+    except (OSError, ValueError, TypeError, ImportError):
+        pass
+    return keep, min_age
+
+
+def prune_releases(company: str | os.PathLike, keep: int | None = None,
+                   min_age_seconds: float | None = None, now: float | None = None) -> list[str]:
+    """Delete old releases; never the current one, the newest `keep`, or any younger than min_age.
+
+    Batch ids start with a sortable timestamp, so name order == publish order.
+    Also removes staging dirs abandoned by a crashed publish. Returns removed batch ids.
+    """
+    company = Path(company).resolve()
+    root = _data_root(company)
+    releases = root / "releases"
+    cfg_keep, cfg_age = _retention_config(company)
+    keep = cfg_keep if keep is None else max(1, int(keep))
+    min_age = cfg_age if min_age_seconds is None else max(0.0, float(min_age_seconds))
+    now = time.time() if now is None else now
+    removed = []
+    try:
+        current = read_current(company).get("batch_id")
+    except (OSError, ValueError):
+        current = None
+    if releases.is_dir():
+        batches = sorted((p for p in releases.iterdir() if p.is_dir() and not p.is_symlink()),
+                         key=lambda p: p.name, reverse=True)
+        for p in batches[keep:]:
+            if p.name == current:
+                continue
+            try:
+                if now - p.stat().st_mtime < min_age:
+                    continue
+            except OSError:
+                continue
+            shutil.rmtree(p, ignore_errors=True)
+            if not p.exists():
+                removed.append(p.name)
+    staging = root / "staging"
+    if staging.is_dir():
+        for p in staging.iterdir():
+            try:
+                if p.is_dir() and not p.is_symlink() and now - p.stat().st_mtime > STALE_STAGING_SECONDS:
+                    shutil.rmtree(p, ignore_errors=True)
+            except OSError:
+                continue
+    return removed
 
 
 def _source_fingerprint(company: Path) -> str:
@@ -167,7 +235,12 @@ def publish_legacy_snapshot(company: str | os.PathLike, cid: str, install_loader
     staging.mkdir(exist_ok=True)
     releases.mkdir(exist_ok=True)
     with opc_model.generation_lock(company), opc_model.file_lock(root / "publish", timeout=60):
-        return _publish_locked(company, cid, install_loaders, root, staging, releases)
+        manifest = _publish_locked(company, cid, install_loaders, root, staging, releases)
+        try:
+            prune_releases(company)   # inside the publish lock: no race with a concurrent publish
+        except OSError:
+            pass                      # retention is housekeeping; never fail a good publish
+        return manifest
 
 
 def _publish_locked(company: Path, cid: str, install_loaders: bool,
@@ -268,3 +341,31 @@ def verify_current(company: str | os.PathLike) -> list[str]:
         return errors
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
         return [f"current 不可用：{exc}"]
+
+
+def _main(argv=None) -> int:
+    """CLI: `python opc_projection.py --prune [--company CID] [--keep N]` (all companies by default)."""
+    import argparse
+    import opc_runtime
+    opc_runtime.configure_output()
+    ap = argparse.ArgumentParser(description="OPC projection releases housekeeping")
+    ap.add_argument("--prune", action="store_true", help="按 opc.toml [projection] 保留策略清理旧 release")
+    ap.add_argument("--company", default=None, help="只处理该公司（默认全部）")
+    ap.add_argument("--keep", type=int, default=None, help="覆盖 keep_releases")
+    a = ap.parse_args(argv)
+    if not a.prune:
+        ap.print_help()
+        return 0
+    import opc_resolver
+    cids = [a.company] if a.company else opc_resolver.all_company_ids()
+    for cid in cids:
+        home = Path(opc_resolver.load_company(cid).home_abs)
+        releases = _data_root(home) / "releases"
+        before = sum(1 for p in releases.iterdir() if p.is_dir()) if releases.is_dir() else 0
+        removed = prune_releases(home, keep=a.keep)
+        print(f"[projection] {cid}: release {before} → {before - len(removed)}（清理 {len(removed)}）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())

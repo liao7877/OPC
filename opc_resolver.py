@@ -407,6 +407,11 @@ def resolve(uri):
 # 链接器自检（check-links）：全文扫描所有 opc:// 引用
 # ---------------------------------------------------------------------------
 
+# 非组织文档目录（唯一真相，2026-12-09）：VCS / 依赖 / 平台缓存 / 可重建运行时产物。
+# 所有全文 walk 都必须并上它——此前 7 处 walk 各写一份 skip 集合已漂移，
+# 漏跳 .opc-data（看板 release 产物）曾让每次会话门禁多扫 6.4 万文件、慢 6 秒。
+NON_DOC_DIRS = frozenset({".git", "node_modules", ".workbuddy", ".opc-data", ".opc-sync"})
+
 _REF_RE = re.compile(r'opc://[A-Za-z0-9_:<>\-/][^\s"`\'\)\]\}>，。；！？（）：、…]*')
 
 
@@ -422,7 +427,7 @@ def scan_refs(root):
     - 不可解码文件（GBK 等）以 latin-1 兜底读取而非静默跳过——门禁不假绿
     """
     refs = {}
-    skip_dirs = {".git", "node_modules", ".workbuddy", "_AI工作区", ".opc-data", ".opc-sync"}
+    skip_dirs = NON_DOC_DIRS | {"_AI工作区"}
     exts = DOC_EXTS
     for dirpath, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in skip_dirs]
@@ -608,7 +613,7 @@ def _iter_prose_lines(fp):
 
 def scan_stale_dir_refs(root=None):
     """扫描**组织文档面**正文裸写的 {C|E|T|P}+数字-<名称> 目录名，不匹配任何现存目录即报失效。
-    跳过 companies/（锚命名空间）与 company-template/（示例占位）、scripts/、.zcode/；
+    跳过 companies/（锚命名空间）与 company-template/（示例占位）、scripts/、.zcode/、_AI工作区/；
     代码文件不在扫描面（DOC_EXTS 口径——示例文本当真引用只会烧 token）。"""
     root = root or _find_root()
     if root is None or not os.path.isdir(root):
@@ -619,8 +624,8 @@ def scan_stale_dir_refs(root=None):
     prefixes = "".join(sorted(set(entity_types(root).values()) | {"C"}))
     pat = re.compile(rf"(?<![A-Za-z0-9_])[{prefixes}]\d{{3,}}-(?![{prefixes}]\d{{3,}}){_DIRNAME_CHARS}*[A-Za-z0-9_一-鿿]")
     issues = []
-    skip_dirs = {".git", "node_modules", ".workbuddy", "companies",
-                 "company-template", "scripts", ".zcode"}
+    skip_dirs = NON_DOC_DIRS | {"companies", "company-template", "scripts", ".zcode",
+                                "_AI工作区"}   # 与 scan_refs 同口径：临时工作区（构建副本/venv）不是组织文档面
     exts = DOC_EXTS
     seen = set()   # 同名多处失效只报首见（file,line），避免刷屏
     for dirpath, dirs, files in os.walk(root):
@@ -657,8 +662,7 @@ def scan_stale_dir_refs(root=None):
 
 _HEAL_PROTECT_DIRS = {"memory", "archive"}          # 历史留痕区目录名（目录树任一层命中即排除）
 _HEAL_PROTECT_FILES = {"worklog.md"}                # 历史留痕文件名
-_HEAL_SKIP_DIRS = {".git", ".workbuddy", "node_modules", "companies",
-                   ".zcode", "company-template", "_AI工作区", ".opc-data", ".opc-sync"}    # 非组织文档/受管锚/模板母版
+_HEAL_SKIP_DIRS = NON_DOC_DIRS | {"companies", ".zcode", "company-template", "_AI工作区"}    # 非组织文档/受管锚/模板母版
 _HEAL_SKIP_EXT_GENERATED = ("-data.js", "tasks-data.json")
 _DIRNAME_CHARS = r"[A-Za-z0-9_\u4e00-\u9fff\-]"     # 与散文扫描同口径
 
@@ -880,7 +884,7 @@ def _code_name_hits(root, names):
     （`opc_resolver.py --resolve` / import opc_resolver），改名即免疫。
     跳过 companies/（锚命名空间，同名会重复命中）与 .zcode/（会话临时态）。"""
     code_exts = (".py", ".js", ".bat", ".ps1", ".sh", ".json", ".toml")
-    skip_dirs = {".git", "node_modules", ".workbuddy", ".zcode", "companies"}
+    skip_dirs = NON_DOC_DIRS | {".zcode", "companies"}
     hits = []
     if not names:
         return hits
@@ -1487,7 +1491,7 @@ def scan_skill_links(root=None):
                 continue    # 锚断链时 ① 段会报，这里不重复
     except Exception:
         pass                # 无 manifest（selftest 临时根等）只扫模板基目录
-    skip = {".git", ".workbuddy", "node_modules", "memory", "workspace", "archive"}
+    skip = NON_DOC_DIRS | {"memory", "workspace", "archive"}
     seen = set()
     for base in bases:
         for dirpath, dirs, files in os.walk(base):
@@ -1761,7 +1765,7 @@ def diff_template(root=None, cid=None):
               .replace("C00x", "<CID>"))   # 模板建司占位符（create-company 问卷用）
         return t
 
-    _EXCL_DIRS = (".git", ".workbuddy", ".opc-data", ".opc-sync", "memory", "workspace", "node_modules")
+    _EXCL_DIRS = NON_DOC_DIRS | {"memory", "workspace"}
     _EXCL_FILE = re.compile(r"(-data\.js|tasks-data\.json|task-index\.\w+|roster\.md|patrol-log\.md|"
                             r"patrol-state\.json|patrol-pending\.md|INDEX\.md)$")
     _pfx = "|".join(re.escape(p) for p in set(entity_types().values()))
@@ -2187,8 +2191,7 @@ def doctor(root=None, auto_fix=True, machine_state=True):
             pass
     for base_dir in bases:
         for dirpath, dirs, files in os.walk(base_dir):
-            dirs[:] = [d for d in dirs if d not in (".git", ".workbuddy", "node_modules",
-                                                    "memory", "workspace", "archive")]
+            dirs[:] = [d for d in dirs if d not in NON_DOC_DIRS | {"memory", "workspace", "archive"}]
             if "SKILL.md" not in files:
                 continue
             fp = os.path.join(dirpath, "SKILL.md")
