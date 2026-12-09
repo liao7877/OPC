@@ -6,7 +6,7 @@
 
 ## Steps
 - step: 1
-  action: 读取任务需求
+  action: 读取任务需求；涉及个人工作台时加载 personal-workbench 技能及私有接办档案，重读线上目标条目与父子路径后确定当前动作
   role: E0004（私人助理）
   input: 任务目录 task.md / 总管派发指令 / 用户直聊
   output: 理解任务目标；信息不全时向总管/用户澄清

@@ -80,7 +80,11 @@ def resolve_ctx(company=None, company_dir=None):
     身份反查/断链校验统一走 opc_resolver.resolve_company（D1 收敛）。"""
     cfg = opc_resolver.resolve_company(company, company_dir)
     # roster 路径取自愈版解析（roster_abs：总管目录改名后按 ID 前缀扫描兜底，决策 #17）
-    roster_rel = os.path.relpath(cfg.roster_abs, cfg.home_abs)
+    # home_abs may be the managed companies/<cid> symlink; calculate the
+    # relative path in the real company tree so joining it back to base_dir
+    # remains valid across symlink/junction platforms.
+    roster_rel = os.path.relpath(os.path.realpath(cfg.roster_abs),
+                                 os.path.realpath(cfg.home_abs))
     return Ctx(cfg, cfg.home_abs, cfg.page_templates_abs, cfg.tasks_data_abs,
                roster_rel, cfg.affairs_abs)
 

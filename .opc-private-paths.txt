@@ -15,3 +15,7 @@ OPC问题修复交付-*
 */knowledge/practice-log.md
 */workbench/patrol-log.md
 OPC复查与同步-*.md
+# 个人工作台执行件私有快照（2026-11-10）：config.json 含真实页面节点与四张表 ID，
+# local-notes.md 含使用者偏好/明文凭据隐患/私有绝对路径 —— skill 原文规定这两件「不可随包分享」。
+*/skills/personal-workbench/config.json
+*/skills/personal-workbench/references/local-notes.md

@@ -7,6 +7,7 @@ import opc_runtime
 opc_runtime.ensure_supported()
 import contextlib
 import http.client
+import io
 import json
 import os
 import plistlib
@@ -22,6 +23,50 @@ import opc_privacy as privacy
 import opc_publish as publish
 import opc_resolver as resolver
 import opc_service as service
+import opc_dashboards as dashboards
+
+
+class RosterTests(unittest.TestCase):
+    def test_stable_anchor_preserves_roster_and_team_membership(self):
+        with tempfile.TemporaryDirectory(prefix='opc_roster_') as tmp:
+            root = Path(tmp)
+            base = root/'C888-测试公司'
+            manager = base/'E0000-总管'
+            manager.mkdir(parents=True)
+            (base/'E0001-工程师').mkdir()
+            (base/'E0002-未入册').mkdir()
+            (base/'T001-开发').mkdir()
+            (base/'T001-开发/team.md').write_text('# T001\n- 团队 ID：T001\n- 名称：开发\n', encoding='utf-8')
+            (manager/'roster.md').write_text(
+                '| 员工 ID | 路径 | 岗位 | 状态 | 团队 | 角色 |\n|---|---|---|---|---|---|\n'
+                '| E0000 | E0000-总管/ | 总管 | 在职 | - | - |\n'
+                '| E0001 | E0001-工程师/ | 工程师 | 在职 | T001 | lead |\n', encoding='utf-8')
+            (root/'companies').mkdir()
+            anchor = root/'companies/C888'
+            resolver._create_link(str(anchor), str(base))
+            try:
+                for roster_path in ['E0000-总管/roster.md', 'E0000-旧目录/roster.md']:
+                    with self.subTest(roster_path=roster_path):
+                        cfg = resolver.CompanyConfig('C888', tmp, {
+                            'home': 'companies/C888', 'roster': roster_path,
+                            'page_templates': 'page-templates',
+                            'tasks_data': 'workbench/tasks-data.json', 'affairs': 'workbench/affairs'})
+                        with patch.object(resolver, 'resolve_company', return_value=cfg):
+                            ctx = dashboards.resolve_ctx(company='C888')
+                        self.assertEqual((Path(ctx.base)/ctx.roster_rel).resolve(), (manager/'roster.md').resolve())
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            dashboards.generate_all(ctx)
+                        source = (base/'dashboard-data.js').read_text(encoding='utf-8')
+                        data = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
+                        employees = {e['eid']: e for e in data['employees']}
+                        self.assertTrue(employees['E0000']['registered'])
+                        self.assertEqual(employees['E0001']['status'], '在职')
+                        self.assertEqual(employees['E0001']['teams'], ['T001'])
+                        self.assertFalse(employees['E0002']['registered'])
+                        self.assertEqual(data['teams'][0]['member_count'], 1)
+                        self.assertEqual(data['teams'][0]['leads'], ['E0001'])
+            finally:
+                self.assertTrue(resolver._remove_link(str(anchor)))
 
 
 class PrivacyTests(unittest.TestCase):

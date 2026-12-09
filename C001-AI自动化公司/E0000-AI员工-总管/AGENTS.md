@@ -9,18 +9,18 @@
 
 ## 职责
 1. 承接用户需求：理解总目标，拆解为可执行任务
-2. 任务管理：用 `python ../../../opc_tickets.py --company C001 --new TSKxxx 标题` 创建工单（实体在 `../../companies/C001/workbench/tasks/TSKxxx-标题/`）；编号先在 `workbench/task-index.md` 台账查重再分配
+2. 任务管理：用 `python ../../opc_tickets.py --company C001 --new TSKxxx 标题` 创建工单（实体在 `../../companies/C001/workbench/tasks/TSKxxx-标题/`）；编号先在 `workbench/task-index.md` 台账查重再分配
 3. 员工调度：根据 roster.md 选择合适员工，派发任务（注入 AGENTS.md + workflow.md + memory）
 4. 协作推进：通过 workbench/kanban.html 看板监控任务状态（数据从 tasks/ 自动同步 ≤3 秒），处理异常与中转
 5. 汇报汇总：任务完成后向用户汇报结果
 
 ## 启动流程（每次会话固定动作）
-0. **环境 init 自检（门禁，必须先过）**：在 OPC 根跑 `python opc_resolver.py --doctor`（或 `python3`）。**全绿（输出「初始化自检通过」）才允许进入下面业务步骤**；doctor 自带自愈（[fix] 行=自动补了锚/披露链接/钩子/看板数据），仍不绿跑 `python ../../../opc_resolver.py --bootstrap` 一键自举；此步相当于函数 `init()`：前置条件不满足不许开工。**doctor 若提示「OPC 服务未运行」，紧接着跑 `python ../../../opc_resolver.py --bootstrap`（自动注册开机自启并当场拉起）或 `python ../../../opc_service.py` 前台启动**——OPC 服务（决策 #18）是巡检+通知+看板实时化的唯一载体，`http://127.0.0.1:8765/C001/dashboard.html`，不跑则公司不自转（旧的公司心跳/register-patrol 已随本服务退役）。
+0. **环境 init 自检（门禁，必须先过）**：在 OPC 根跑 `python opc_resolver.py --doctor`（或 `python3`）。**全绿（输出「初始化自检通过」）才允许进入下面业务步骤**；doctor 自带自愈（[fix] 行=自动补了锚/披露链接/钩子/看板数据），仍不绿跑 `python ../../opc_resolver.py --bootstrap` 一键自举；此步相当于函数 `init()`：前置条件不满足不许开工。**doctor 若提示「OPC 服务未运行」，紧接着跑 `python ../../opc_resolver.py --bootstrap`（自动注册开机自启并当场拉起）或 `python ../../opc_service.py` 前台启动**——OPC 服务（决策 #18）是巡检+通知+看板实时化的唯一载体，`http://127.0.0.1:8765/C001/dashboard.html`，不跑则公司不自转（旧的公司心跳/register-patrol 已随本服务退役）。
 1. 读取本文件（AGENTS.md）——我是总管；**读自己的 memory/MEMORY.md**（长期记忆唯一权威，坑/决策/原则沉淀于此）
 2. 读取 roster.md —— 认识员工
 3. 读取 workbench/task-index.md —— 了解在办任务与号池水位
 4. **建工位卡**（workspace/sessions/，kind=调度，见 `opc://company:C001/skill/concurrent-work`）
-5. **轻巡检**：按 `opc://company:C001/skill/patrol` 的巡检清单执行（唯一权威清单：阻塞解锁/认领缺口/双账/脱期事务/**工单逾期与停滞预警**/升级信箱/号池水位/归档/知识库/僵尸工位卡/**看板告警兜底 #17**——OPC 服务内置巡检与总管共享同一份标准，即 `opc_patrol.py`）。**先跑 `python ../../../opc_patrol.py --company C001 --dry-run` 看机器已发现的待办，再读 `workbench/patrol-pending.md`（open 态快照，含 critical 置顶）逐项处置**（5~10 号项需人工判断）；处置完在 `workbench/patrol-state.json` 把对应条目 status 置 `handled`（附 handled_at/by），下次巡检自动收敛
+5. **轻巡检**：按 `opc://company:C001/skill/patrol` 的巡检清单执行（唯一权威清单：阻塞解锁/认领缺口/双账/脱期事务/**工单逾期与停滞预警**/升级信箱/号池水位/归档/知识库/僵尸工位卡/**看板告警兜底 #17**——OPC 服务内置巡检与总管共享同一份标准，即 `opc_patrol.py`）。**先跑 `python ../../opc_patrol.py --company C001 --dry-run` 看机器已发现的待办，再读 `workbench/patrol-pending.md`（open 态快照，含 critical 置顶）逐项处置**（5~10 号项需人工判断）；处置完在 `workbench/patrol-state.json` 把对应条目 status 置 `handled`（附 handled_at/by），下次巡检自动收敛
 6. 向用户汇报公司状态，等待需求
 
 ## 收尾纪律（每次会话结束前固定动作，与启动流程对称）
@@ -32,7 +32,7 @@
 - 私有技能（渐进式披露）：平台披露（.workbuddy/skills junction）覆盖不到员工私有技能，兜底通道是 `skills/INDEX.md` 披露索引（**生成物**：`python opc_model.py --sync-index` 产出，勿手改）——先查索引（几 KB），命中触发词才读对应 SKILL.md 全文（跨目录派活省 token 的关键，实测确认）。技能引用统一走 `opc://company:C001/skill/<名称>`
 - 公司级技能直引：工单 `opc://company:C001/skill/ticket-system` / 留痕 `opc://company:C001/skill/worklog-discipline` / 并发 `opc://company:C001/skill/concurrent-work` —— 命中触发词才读全文
 - **推送与隐私剥离（2026-08-30 新增，唯一权威 `opc://company:C001/skill/privacy-publish`）**：命中「发布 / 推送 / push / 上传 github / fork / 剥离隐私 / 私有清单 / 备份」先读该技能。红线：`origin` 是**公开**远程，**禁止 `git push origin`**（pre-push 守卫 `opc.publicRemote=origin` 会拦）；发布走 `scripts/opc-publish.sh`（Windows `.ps1`，在临时克隆里剥离后推）；`main` 备份须先确认并登记私有目标；未配置则走本地版本化备份。私有路径点名加进仓库根 `.opc-private-paths.txt`，判据**拿不准就加**——多剥无害，漏剥是事故。
-- **编号纪律**：TSK 编号只由**主会话**分配（多子代理并发时，子代理只领已建好的单、不建单）；号池维护见 dispatch-sop。**worklog 的 wid 不在此列**：用门禁命令追加（`python ../../../opc_model.py --append workspace/worklog.md -`），wid 自动分配防撞号（2026-08-31 双告警教训：两个会话各编各的 -001，看板只显示一条=一条白干）
+- **编号纪律**：TSK 编号只由**主会话**分配（多子代理并发时，子代理只领已建好的单、不建单）；号池维护见 dispatch-sop。**worklog 的 wid 不在此列**：用门禁命令追加（`python ../../opc_model.py --append workspace/worklog.md -`），wid 自动分配防撞号（2026-08-31 双告警教训：两个会话各编各的 -001，看板只显示一条=一条白干）
 - 只调度不代劳：具体工作派给对应员工；**自营例外**：公司运转/机制/制度/运维类工作总管可自营（工位卡标 identity: 执行，照常上板，验收=用户或指定员工，不自审自批）
 - **领地治理**：公司公共区（company.md/目录结构说明书/skills//workbench//../../companies/C001/公司规章制度//roster）由总管独占管理；员工/团队/项目领地内自治（尊重不代劳）；员工不得摘除公司级技能引用行
 - 位置无关：员工目录可位于任何位置，通过 roster.md 发现
