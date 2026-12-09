@@ -1054,7 +1054,7 @@ def _agent_chain_docs(workspace, root=None):
     return docs
 
 
-def session_gate(root=None, workspace=None):
+def session_gate(root=None, workspace=None, native_files=(), session_id=""):
     """会话启动门禁（永远 exit 0）：doctor 自愈 + 上级规范链内容注入。
     当前层 AGENTS 由平台原生加载；这里只注入根→直属上级，每个 URI 一次（seen 防重复/环）。
     这把「请 agent 沿链补读」升级为平台钩子自动注入；无钩子平台由原生层级 AGENTS
@@ -1076,15 +1076,49 @@ def session_gate(root=None, workspace=None):
     else:
         svc = next((w for w in warns if "OPC 服务" in w), "")
         print(f"[OPC 开工门禁] 全绿 ✓ 可开工（OPC 根：{root}）。{svc}")
+    svc_down = any("OPC 服务未运行" in w for w in warns)
+    try:
+        refresh_workspace(root, workspace)       # 能力包/权限的增删改，在工位下次开会话时生效
+    except Exception as e:
+        print(f"[OPC 工位配置] 刷新失败（不影响开工）：{e}")
     try:
         docs = _agent_chain_docs(workspace, root)
+        ws_real = os.path.realpath(workspace)
+        native = [d for d in docs if native_files and any(
+            os.path.isfile(os.path.join(os.path.dirname(os.path.realpath(d[1])), f)) for f in native_files)
+            and (ws_real + os.sep).startswith(os.path.dirname(os.path.realpath(d[1])) + os.sep)]
+        docs = [d for d in docs if d not in native]
         if docs:
-            print(f"[OPC 规范链自动注入] 上级 {len(docs)} 层；当前层 AGENTS 由平台原生加载。")
+            print(f"[OPC 规范链自动注入] 上级 {len(docs)} 层"
+                  f"{f'（另 {len(native)} 层由平台原生加载）' if native else ''}；当前层 AGENTS 由平台原生加载。")
             for uri, path, text in docs:
                 print(f"\n===== 上级规范 {uri}（{path}）=====\n{text.rstrip()}")
     except Exception as e:
         print(f"[OPC 规范链异常] {e}（本轮只加载当前层；跑 --ensure-links 修复）")
+    _print_progress(workspace)
+    try:                                         # 开工仪式（工位卡/漏接认领/知识库/看板）由机器做，LLM 只读简报
+        import opc_session
+        brief = opc_session.start(root, workspace, session_id, service_down=svc_down)
+        if brief:
+            print("\n" + "\n".join(brief))
+    except Exception as e:
+        print(f"[OPC 开工简报] 生成失败（不影响开工，按 AGENTS 手动做开工动作）：{e}")
     return 0
+
+
+def _print_progress(workspace):
+    """员工工位：注入各项目最近进展（派活与单聊共用一本账：.opc-runtime/progress.json）。"""
+    data = _read_json_or(os.path.join(workspace, ".opc-runtime", "progress.json"), {})
+    if not isinstance(data, dict) or not data:
+        return
+    print("\n[OPC 项目进展] 你在各项目最近一次的结论（派活与单聊共用；收工有进展用 opc_report 记一笔）：")
+    for pid, rec in sorted(data.items(), key=lambda kv: str((kv[1] or {}).get("at") or ""), reverse=True)[:8]:
+        if not isinstance(rec, dict):
+            continue
+        line = f"- {pid}｜{rec.get('at') or ''}｜{rec.get('status') or ''}｜{rec.get('summary') or ''}"
+        if rec.get("questions"):
+            line += "｜待用户回答：" + "；".join(rec["questions"][:3])
+        print(line[:400])
 
 def install_session_gates(root=None):
     """把开工门禁装进各平台 SessionStart（幂等刷新本机制条目、不动其他配置）。
@@ -1127,74 +1161,167 @@ MCP_SERVER_NAME = "opc"
 MCP_PROJECT_CONFIGS = (("Claude Code", ".mcp.json"), ("Cursor", os.path.join(".cursor", "mcp.json")))
 
 
-def _mcp_targets(root):
-    """MCP 登记点：OPC 根（cid=None）+ 各公司 home（用户常在这两处开会话）。"""
-    out = [(root, None)]
+def _workspace_targets(root):
+    """用户可能开会话的全部工位：OPC 根 + 各公司目录（找总管）+ 每位在职员工（单聊）+ 每个团队（找团队）。"""
+    out = [{"dir": os.path.realpath(root), "kind": "root", "env": {}}]
     for cid in all_company_ids(root):
         try:
-            home = load_company(cid, root).home_abs
+            import opc_ask                    # 惰性：员工/团队清单与能力包在运行时层
+            out += opc_ask.workspace_targets(cid, root)
         except Exception:
-            continue
-        if os.path.isdir(home):
-            out.append((home, cid))
-    return out
+            try:
+                out.append({"dir": os.path.realpath(load_company(cid, root).home_abs), "kind": "company",
+                            "cid": cid, "env": {"OPC_COMPANY": cid}})
+            except Exception:
+                continue
+    return [t for t in out if os.path.isdir(t["dir"])]
 
 
-def _mcp_entry(root, cid):
+def _mcp_entry(root, env=None):
     entry = {"command": sys.executable, "args": [os.path.join(root, "opc_mcp.py")]}
-    if cid:
-        entry["env"] = {"OPC_COMPANY": cid}
+    if env:
+        entry["env"] = dict(env)
     return entry
 
 
 def _mcp_entry_ok(have, want):
-    """已登记条目仍有效：脚本/公司一致，且解释器还在（不同解释器跑 doctor 不来回改写）。"""
+    """已登记条目仍有效：脚本/身份一致，且解释器还在（不同解释器跑 doctor 不来回改写）。"""
     return (isinstance(have, dict) and have.get("args") == want["args"] and have.get("env") == want.get("env")
             and isinstance(have.get("command"), str) and os.path.isfile(have["command"]))
 
 
+def _workspace_gate_hook(root):
+    """子目录工位的开工钩子（Claude 项目设置只认启动目录，根目录的钩子在工位会话里不会跑）。
+    --native-files：Claude 会原生加载祖先目录的 CLAUDE.md，门禁不再重复注入那几层。"""
+    return {"matcher": "", "hooks": [{"type": "command", "command":
+            f'"{sys.executable}" "{os.path.join(root, "opc_resolver.py")}" --session-gate '
+            f'--workspace "${{CLAUDE_PROJECT_DIR}}" --native-files CLAUDE.md'}]}
+
+
+def _workspace_finish_hook(root):
+    """员工工位的收工钩子：按平台会话号翻本会话工位卡（SessionEnd 输出不进上下文，只做记账）。"""
+    return {"matcher": "", "hooks": [{"type": "command", "command":
+            f'"{sys.executable}" "{os.path.join(root, "opc_session.py")}" finish --workspace "${{CLAUDE_PROJECT_DIR}}"'}]}
+
+
+def apply_workspace(root, target):
+    """把一个工位的本机配置写到位（幂等，内容不变不落盘），返回写入的文件数。
+    写：.mcp.json / .cursor/mcp.json（opc + 能力包工具服务）；非根工位另写 .claude/settings.json
+    （开工钩子 + 员工的放行/禁止工具 + 权限模式 + MCP 预先放行）。
+    回收：上次由 OPC 写入、这次不再需要的服务和权限会被删掉（记账在 .opc-runtime/managed.json）；
+    用户自己加的条目原样保留。"""
+    want = {"servers": {}, "allow": [], "deny": [], "mode": None}
+    if target["kind"] != "root":
+        import opc_ask
+        want = opc_ask.workspace_config(target, root)
+    servers = {MCP_SERVER_NAME: _mcp_entry(root, target.get("env")), **want["servers"]}
+    side = os.path.join(target["dir"], ".opc-runtime", "managed.json")
+    prev = _read_json_or(side, {})
+    prev = prev if isinstance(prev, dict) else {}
+    written = 0
+
+    def _save(path, cfg, before):
+        nonlocal written
+        if json.dumps(cfg, sort_keys=True, ensure_ascii=False) != before:
+            _write_json(path, cfg)
+            written += 1
+
+    for _plat, rel in MCP_PROJECT_CONFIGS:
+        path = os.path.join(target["dir"], rel)
+        cfg = _read_json_or(path, {})
+        if not isinstance(cfg, dict) or not isinstance(cfg.get("mcpServers", {}), dict):
+            continue                          # 用户手写坏了的文件不覆盖
+        before = json.dumps(cfg, sort_keys=True, ensure_ascii=False)
+        ms = cfg.setdefault("mcpServers", {})
+        for name in prev.get("servers") or []:
+            if name not in servers:
+                ms.pop(name, None)            # 能力包撤销/弃用 → 工具服务一并回收
+        for name, entry in servers.items():
+            if not (name == MCP_SERVER_NAME and _mcp_entry_ok(ms.get(name), entry)):
+                ms[name] = entry
+        _save(path, cfg, before)
+    if target["kind"] != "root":
+        path = os.path.join(target["dir"], ".claude", "settings.json")
+        cfg = _read_json_or(path, {})
+        if isinstance(cfg, dict):
+            before = json.dumps(cfg, sort_keys=True, ensure_ascii=False)
+            ss = cfg.setdefault("hooks", {}).setdefault("SessionStart", [])
+            ss[:] = [e for e in ss if "--session-gate" not in json.dumps(e)] + [_workspace_gate_hook(root)]
+            if target["kind"] == "employee":
+                se = cfg["hooks"].setdefault("SessionEnd", [])
+                se[:] = [e for e in se if "opc_session.py" not in json.dumps(e)] + [_workspace_finish_hook(root)]
+            perms = cfg.setdefault("permissions", {})
+            for key in ("allow", "deny"):
+                new = want[key]
+                cur = [x for x in perms.get(key) or [] if x not in (prev.get(key) or []) or x in new]
+                cur += [x for x in new if x not in cur]
+                if cur:
+                    perms[key] = cur
+                else:
+                    perms.pop(key, None)
+            if want["mode"]:
+                perms["defaultMode"] = want["mode"]
+            elif prev.get("mode") and perms.get("defaultMode") == prev["mode"]:
+                perms.pop("defaultMode", None)
+            if not perms:
+                cfg.pop("permissions")
+            en = [x for x in cfg.get("enabledMcpjsonServers") or [] if x not in (prev.get("servers") or []) or x in servers]
+            cfg["enabledMcpjsonServers"] = en + [x for x in servers if x not in en]
+            _save(path, cfg, before)
+    side_new = {"servers": sorted(servers), "allow": want["allow"], "deny": want["deny"], "mode": want["mode"]}
+    if prev != side_new:
+        _write_json(side, side_new)
+    return written
+
+
 def install_mcp_servers(root=None):
-    """把 OPC 的 MCP 服务（opc_mcp.py）登记进各平台项目级配置：用户在可视化 Agent 里聊天派活的入口。
-    幂等：只改 mcpServers.opc，内容不变不落盘（会话门禁每次都跑，不能每次写文件）；其他服务/键原样保留。
+    """登记聊天派活入口 + 各工位本机配置：在根、公司、总管、员工、团队任一目录开会话，
+    都有 opc 工具和开工门禁；员工单聊时的工具权限与派活时同源（employee.toml + 能力包）。
     配置含本机绝对路径 → gitignore，clone 后由 bootstrap/doctor 重建。"""
     root = root or _find_root()
-    written = 0
-    for base, cid in _mcp_targets(root):
-        for _plat, rel in MCP_PROJECT_CONFIGS:
-            p = os.path.join(base, rel)
-            cfg = _read_json_or(p, {})
-            if not isinstance(cfg, dict):
-                continue                      # 用户手写坏了的文件不覆盖
-            want = _mcp_entry(root, cid)
-            if _mcp_entry_ok((cfg.get("mcpServers") or {}).get(MCP_SERVER_NAME), want):
-                continue
-            cfg.setdefault("mcpServers", {})[MCP_SERVER_NAME] = want
-            _write_json(p, cfg)
-            written += 1
-    # Claude Code 首次使用项目 .mcp.json 会弹确认；仓库自带的 opc 服务在入库的项目设置里预先放行
+    targets = _workspace_targets(root)
+    written = sum(apply_workspace(root, t) for t in targets)
+    # 根目录的 Claude 项目设置入库：预先放行仓库自带的 opc 服务
     cc_path = os.path.join(root, ".claude", "settings.json")
     cfgc = _read_json_or(cc_path, {})
     if isinstance(cfgc, dict) and MCP_SERVER_NAME not in cfgc.get("enabledMcpjsonServers", []):
         cfgc.setdefault("enabledMcpjsonServers", []).append(MCP_SERVER_NAME)
         _write_json(cc_path, cfgc)
         written += 1
-    n = len(_mcp_targets(root))
-    return [("Claude Code/Cursor", f"{'已登记' if written else '已是最新'}（{n} 处：OPC 根 + 各公司目录；写入 {written} 个文件）"),
+    kinds = {}
+    for t in targets:
+        kinds[t["kind"]] = kinds.get(t["kind"], 0) + 1
+    desc = "、".join(f"{ {'root': 'OPC 根', 'company': '公司', 'employee': '员工', 'team': '团队'}[k]} {n}"
+                    for k, n in kinds.items())
+    return [("Claude Code/Cursor", f"{'已登记' if written else '已是最新'}（{len(targets)} 个工位：{desc}；写入 {written} 个文件）"),
             ("WorkBuddy/Codex/ZCode", "登记位置为用户级或待核实（不盲写）→ 按 AGENT_ECOSYSTEM「MCP 接入」手动登记一次")]
 
 
 def mcp_coverage(root=None):
-    """doctor 只读检查：缺 opc 登记的项目级 MCP 配置（相对 OPC 根的路径列表）。"""
+    """doctor 只读检查：缺 opc 登记或开工钩子的工位配置（相对 OPC 根的路径列表）。"""
     root = root or _find_root()
     missing = []
-    for base, cid in _mcp_targets(root):
-        for _plat, rel in MCP_PROJECT_CONFIGS:
-            p = os.path.join(base, rel)
-            cfg = _read_json_or(p, {})
+    for t in _workspace_targets(root):
+        files = [rel for _p, rel in MCP_PROJECT_CONFIGS]
+        for rel in files:
+            cfg = _read_json_or(os.path.join(t["dir"], rel), {})
             have = (cfg.get("mcpServers") or {}).get(MCP_SERVER_NAME) if isinstance(cfg, dict) else None
-            if not _mcp_entry_ok(have, _mcp_entry(root, cid)):
-                missing.append(os.path.relpath(os.path.realpath(p), os.path.realpath(root)))
+            if not _mcp_entry_ok(have, _mcp_entry(root, t.get("env"))):
+                missing.append(os.path.relpath(os.path.join(t["dir"], rel), os.path.realpath(root)))
+        if t["kind"] != "root":
+            cfg = _read_json_or(os.path.join(t["dir"], ".claude", "settings.json"), {})
+            if not isinstance(cfg, dict) or "--session-gate" not in json.dumps(cfg.get("hooks") or {}):
+                missing.append(os.path.relpath(os.path.join(t["dir"], ".claude", "settings.json"), os.path.realpath(root)))
     return missing
+
+
+def refresh_workspace(root, workspace):
+    """会话门禁调用：只刷新当前工位（一个员工的能力包，开销小），能力包增删改下次开会话即生效。"""
+    want = os.path.realpath(workspace)
+    for t in _workspace_targets(root):
+        if t["dir"] == want:
+            return apply_workspace(root, t)
+    return 0
 
 
 def session_gate_coverage(root=None):
@@ -1299,7 +1426,7 @@ def _write_chain_section(path, uri):
             if ln.strip() == _CHAIN_SECTION:
                 sec_start = i
                 j = i + 1
-                while j < len(lines) and not lines[j].startswith("## "):
+                while j < len(lines) and not lines[j].startswith(("## ", "<!--")):   # 生成注释不属于规范链节
                     j += 1
                 sec_end = j
                 break
@@ -1874,8 +2001,8 @@ def diff_template(root=None, cid=None):
                 rel = os.path.relpath(fp, base).replace(os.sep, "/")
                 if rel == "dashboard.html":
                     continue      # 公司根 dashboard.html 是生成产物（模板真身在 page-templates/）
-                if rel in (".mcp.json", ".cursor/mcp.json"):
-                    continue      # MCP 登记是本机生成物（install_mcp_servers），不属模板
+                if rel in (".mcp.json", ".cursor/mcp.json", ".claude/settings.json") or fn == ".DS_Store":
+                    continue      # 工位机器配置是本机生成物（install_mcp_servers）；.DS_Store 是系统垃圾——都不属模板
                 out[rel] = fp
         return out
 
@@ -2120,6 +2247,14 @@ def _repair(root):
                     fixed.append(f"看板数据已重建（{cid} ← {mod}）")
                 else:
                     fixed.append(f"看板数据重建失败（{mod}）：{(r.stderr or r.stdout).strip().splitlines()[-1:]}")
+    # 员工 AGENTS.md 是生成物：persona / 花名册 / 能力包 rules 变了 → 重建（只重建过期的；手改过的不碰，doctor 另报）
+    try:
+        import opc_build
+        built, _ = opc_build.audit(root, auto_fix=True)
+        if built:
+            fixed.append(f"员工 AGENTS.md 已按 persona.md + 能力包重建：{'、'.join(built[:6])}")
+    except Exception as e:
+        fixed.append(f"员工 AGENTS.md 重建异常：{e!r}")
     return fixed
 
 
@@ -2198,6 +2333,23 @@ def doctor(root=None, auto_fix=True, machine_state=True):
     except Exception:
         pass
 
+    # 3a-conflict. 技能冲突（纪律从上、手艺从近）：同名覆盖被拦下 / 覆盖没声明来源——机器发现，人裁决
+    try:
+        confs = []
+        for cid in all_company_ids(root):
+            confs += [f"{c['eid']}：{c['msg']}" for c in opc_model.skill_conflicts(load_company(cid, root).home_abs, cid)]
+        if confs:
+            warns.append(f"技能冲突 {len(confs)} 处（明细：python opc_model.py --skill-conflicts）：" + "；".join(confs[:3]))
+    except Exception:
+        pass
+
+    # 3a-build. 员工 AGENTS.md 被手改（生成物签名对不上）：改动该进 persona.md，否则下次重建会丢
+    try:
+        import opc_build
+        warns += opc_build.audit(root, auto_fix=False)[1]
+    except Exception:
+        pass
+
     # 3a'. 聊天派活入口（MCP）：配置含本机绝对路径、不入库 → clone/搬家/换解释器后自愈重写（幂等，不变不落盘）
     try:
         miss = mcp_coverage(root)
@@ -2239,7 +2391,13 @@ def doctor(root=None, auto_fix=True, machine_state=True):
         # 目录搬家/多 clone 后指向旧目录，重启后就会悄悄伺服别的根（幂等重写自愈）
         if machine_state and not os.environ.get("CI"):
             stale, detail = opc_service.startup_script_stale()
-            if stale and auto_fix:
+            owner = opc_service.startup_owner() if stale else ""
+            other_live = bool(owner) and os.path.isfile(owner) and \
+                os.path.realpath(owner) != os.path.realpath(opc_service.__file__)
+            if stale and other_live:
+                # 另一份 OPC（第二个 clone / 测试副本）仍在用自启项：不抢——抢了会让那份重启后失去服务
+                warns.append(f"自启项属于另一份 OPC（{os.path.dirname(owner)}）；要让本目录接管，跑 `python opc.py bootstrap`")
+            elif stale and auto_fix:
                 opc_service.register_startup(opc_service._service_cfg()["port"])
                 warns.append(f"[fix] 自启项已重指向本根（原：{detail}；重启后生效）")
             elif stale:
@@ -2644,7 +2802,11 @@ def selftest():
         os.makedirs(os.path.join(tmp, "C001-甲", ".cursor"))
         with open(os.path.join(tmp, "C001-甲", ".cursor", "mcp.json"), "w") as fh:
             fh.write("[1]")                                   # 非对象：用户手写坏文件
-        check("MCP 登记：安装前 doctor 能发现缺口", len(mcp_coverage(tmp)) == 4)
+        check("MCP 登记：安装前 doctor 能发现缺口（根 2 + 公司 2 + 公司工位钩子 1）", len(mcp_coverage(tmp)) == 5)
+        os.makedirs(os.path.join(tmp, "C001-甲", ".opc-runtime"))
+        _write_json(os.path.join(tmp, "C001-甲", ".opc-runtime", "managed.json"), {"servers": ["opc", "old-pack"]})
+        _write_json(os.path.join(tmp, "C001-甲", ".mcp.json"),
+                    {"mcpServers": {"old-pack": {"command": "x"}, "mine": {"command": "y"}}})
         install_mcp_servers(tmp)
         root_cfg = json.load(open(os.path.join(tmp, ".mcp.json"), encoding="utf-8"))
         co_cfg = json.load(open(os.path.join(tmp, "C001-甲", ".mcp.json"), encoding="utf-8"))
@@ -2653,6 +2815,11 @@ def selftest():
         check("MCP 登记：根不绑公司、公司目录绑本公司",
               "env" not in root_cfg["mcpServers"]["opc"] and co_cfg["mcpServers"]["opc"]["env"] == {"OPC_COMPANY": "C001"}
               and root_cfg["mcpServers"]["opc"]["args"] == [os.path.join(tmp, "opc_mcp.py")])
+        check("MCP 登记：上次由 OPC 写入、这次不需要的服务被回收，用户自己加的保留",
+              "old-pack" not in co_cfg["mcpServers"] and co_cfg["mcpServers"]["mine"] == {"command": "y"})
+        ws_cfg = json.load(open(os.path.join(tmp, "C001-甲", ".claude", "settings.json"), encoding="utf-8"))
+        check("工位配置：子目录会话也有开工钩子（原生加载的祖先层不重复注入）",
+              "--native-files CLAUDE.md" in json.dumps(ws_cfg["hooks"]) and "opc" in ws_cfg["enabledMcpjsonServers"])
         check("MCP 登记：坏文件不覆盖（仅报缺）",
               open(os.path.join(tmp, "C001-甲", ".cursor", "mcp.json")).read() == "[1]"
               and mcp_coverage(tmp) == [os.path.join("C001-甲", ".cursor", "mcp.json")])
@@ -2751,6 +2918,8 @@ if __name__ == "__main__":
     ap.add_argument("--session-gate", action="store_true",
                     help="会话启动门禁（SessionStart 调用）：doctor 自愈 + 按当前 workspace 自动注入根到直属上级规范，纯文本状态行，永远 exit 0")
     ap.add_argument("--workspace", default=None, help="--session-gate 当前工作区（平台钩子传入）")
+    ap.add_argument("--native-files", nargs="*", default=None,
+                    help="--session-gate 平台原生加载的祖先指令文件名（如 CLAUDE.md）：含它的祖先层不再重复注入")
     ap.add_argument("--install-hooks", action="store_true",
                     help="把会话门禁装进各平台 SessionStart 钩子（幂等；支持矩阵见 AGENT_ECOSYSTEM.md）")
     ap.add_argument("--selftest", action="store_true", help="内置自测（临时目录，不碰真实数据）")
@@ -2811,7 +2980,9 @@ if __name__ == "__main__":
             sys.exit(1)
         print("[ok] 自愈完成：链接/散文旧名/roster/看板全部同步")
     elif a.session_gate:
-        sys.exit(session_gate(workspace=a.workspace))
+        import opc_session
+        sys.exit(session_gate(workspace=a.workspace, native_files=tuple(a.native_files or ()),
+                              session_id=str(opc_session.hook_input().get("session_id") or "")))
     elif a.install_hooks:
         for plat, st in install_session_gates():
             print(f"[hooks] {plat}: {st}")

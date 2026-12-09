@@ -71,8 +71,14 @@ _AI工作区/*
 # MCP 聊天派活入口登记（本机解释器+根绝对路径；bootstrap/doctor 自愈重建）
 .mcp.json
 **/.cursor/mcp.json
+# 工位本机配置（公司/总管/员工/团队目录的开工钩子+员工权限；OPC 生成，根目录那份已入库不受影响）
+**/.claude/settings.json
 
 # Private user-facing review reports remain local.
 OPC项目体检报告-*.md
 OPC问题修复交付-*.md
 OPC复查与同步-*.md
+
+# pip install -e . 产物
+*.egg-info/
+build/

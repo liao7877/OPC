@@ -19,3 +19,5 @@ OPC复查与同步-*.md
 # local-notes.md 含使用者偏好/明文凭据隐患/私有绝对路径 —— skill 原文规定这两件「不可随包分享」。
 */skills/personal-workbench/config.json
 */skills/personal-workbench/references/local-notes.md
+# 成员名单与隐私词表（2026-12-09）：真实称呼、公司名、员工包隐私扫描词表
+members.toml

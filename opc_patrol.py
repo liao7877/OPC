@@ -361,6 +361,23 @@ def find(ctx):
     except Exception as e:
         ctx.findings.append(_mk(19, f"工位整洁度检查异常（机制层故障，需人工排查）：{e!r}", ref="workspace-audit"))
 
+    # 20) 技能（能力包）生命周期与冲突（opc://org/conduct §6）：到期复审 / 弃用过期 / 同名冲突——只提示 owner，人裁决
+    try:
+        for it in opc_model.skill_lifecycle_audit(ctx.cfg.home_abs):
+            ctx.findings.append(_mk(20, it["msg"], ref=it["ref"], owner=it["owner"]))
+        for c in opc_model.skill_conflicts(ctx.cfg.home_abs, ctx.cid):
+            ctx.findings.append(_mk(20, f"{c['eid']} 技能冲突：{c['msg']}", ref=f"{c['eid']}:{c['name']}:{c['type']}", owner=c["eid"]))
+    except Exception as e:
+        ctx.findings.append(_mk(20, f"技能生命周期检查异常（机制层故障，需人工排查）：{e!r}", ref="skill-lifecycle"))
+
+    # 21) 插件巡检项：能力包 plugin.toml [checks] patrol 声明的检查（opc://org/conduct §6）——插件只发现，人裁决
+    try:
+        import opc_build
+        for it in opc_build.run_checks(_ROOT, ctx.cid):
+            ctx.findings.append(_mk(21, it["msg"], ref=it["ref"], owner=it["owner"]))
+    except Exception as e:
+        ctx.findings.append(_mk(21, f"插件巡检异常（机制层故障，需人工排查）：{e!r}", ref="plugin-checks"))
+
     # 注：KB.md 结构漂移**不进自动巡检**（2026-08-30 实测撤销）。KB.md 是自由文本，
     # 含反例（`草稿/` `已归档/` 是"不许这么建"的反面示例）与兄弟目录（`memory/`），
     # 正则提取实测 28 条全误报、0 真阳——自动告警只会淹看板（P29）。

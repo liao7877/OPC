@@ -45,6 +45,7 @@ min_age_seconds = 600     # 比这更新的不删：页面可能正在加载旧�
 [agent_runtime]
 default_platform = "claude"
 notify = true               # 员工干完弹系统通知（复用巡检通知通道）
+runs_keep_days = 30         # 运行记录保留天数（已结束的；每人至少留最近 20 条；0 = 不清理）；项目进展另存不受影响
 
 [agent_runtime.platforms.claude]
 # 已核对 Claude Code 2.1.221 --help（2026-12-09）。无人值守：permission 默认映射 dontAsk = 白名单外一律拒绝，不弹窗卡死。

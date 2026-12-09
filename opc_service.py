@@ -669,6 +669,25 @@ def startup_script_stale():
     lines = [line for line in result.stdout.splitlines() if line.startswith("@reboot") and "opc_service.py" in line]
     return (bool(lines) and not any(here in line for line in lines)), "crontab 路径状态"
 
+def startup_owner():
+    """自启项当前指向的 opc_service.py 路径（没注册或读不出返回 ""）。
+    doctor 据此区分「目录搬家（旧路径没了 → 自愈重指）」与「另一份仍在用的 OPC（只提示，不抢）」。"""
+    try:
+        if sys.platform == "darwin":
+            import plistlib
+            path = _launch_agent_path()
+            args = plistlib.loads(path.read_bytes()).get("ProgramArguments", []) if path.exists() else []
+            return next((a for a in args if a.endswith("opc_service.py")), "")
+        if sys.platform.startswith("win"):
+            path = Path(_startup_dir()) / STARTUP_VBS
+            m = re.search(r'([A-Za-z]:[^"]*?opc_service\.py)', path.read_text(encoding="utf-8")) if path.exists() else None
+            return m.group(1) if m else ""
+        out = _system_run(["crontab", "-l"], text=True).stdout
+        m = re.search(r"(\S*opc_service\.py)", next((ln for ln in out.splitlines() if ln.startswith("@reboot") and "opc_service.py" in ln), ""))
+        return m.group(1).strip("'\"") if m else ""
+    except (OSError, ValueError):
+        return ""
+
 def _cron_update(current, command=None):
     marker = "# OPC-Service"
     out, skip = [], False

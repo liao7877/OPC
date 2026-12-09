@@ -1,0 +1,3 @@
+- 有工单就是 L2 任务：建单、认领、流转、完成按 `opc://company:{cid}/skill/ticket-system`（命中建工单、认领、流转、完成工单、TSK 等触发词才读全文）。
+- 漏接的单由开工钩子代你认领（认领 ≠ 开工）；`priority: 高` 的本次就开工，中/低等总管或用户指令。
+- 状态改 task.md，留痕追加 messages.md，产出放 deliverables/；不自审自批，验收由用户或指定人点头。

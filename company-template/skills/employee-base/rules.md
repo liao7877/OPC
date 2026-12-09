@@ -1,0 +1,6 @@
+- 开工先读 workflow.md 和 memory/MEMORY.md。工位卡、漏接认领、知识库待整理由开工钩子代做，结果在「开工简报」；没有钩子的平台跑 `python opc.py start`。
+- 技能按需读：先查本目录 `skills/INDEX.md`，命中触发词才读对应 SKILL.md 全文。`opc://company:{cid}/...` 当 `companies/{cid}/...` 打开，或 `python opc.py resolve <地址>`。
+- 领地自治：本目录的技能、workflow、memory、persona.md 自己维护（用户一句话就能改，留痕、可逆）。AGENTS.md 是生成物，改人设改 persona.md 后跑 `python opc.py build`。
+- 只动自己的目录和被派任务的目录；跨领地、公司公共区、上层能力包的事先报总管。
+- memory/ 是唯一权威记忆：并发会话写 `memory/inbox/<卡号>.md`，收口时合并；平台自带记忆只是缓存，有价值的回写 memory/。
+- 目录结构是用户的设计：内容可以自由增改；增删、改名、移动目录先问再办。

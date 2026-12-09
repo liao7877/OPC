@@ -7,6 +7,7 @@ description: 在 OPC 组织根下快速创建新 AI 公司实例。触发词：�
 
 > **定位**：公司 = `company-template/` 母版 + 本技能流程 的实例化产物（组织可实例化原则）。
 > **母版位置**：`company-template/`（与本技能同在 OPC 根）。母版自带：000 号总管（含 dispatch-sop/demand-clarify/ticket-split/mechanism-sop/status-logging 全套技能）、工单系统（生成器+看板）、公司级技能四件、规章制度/知识库/目录结构说明书骨架、员工模板。
+> **一条命令**：问卷确认后跑 `python opc.py init --name <名称> --biz <业务域>`（`--dry-run` 先看），§二、§二·五 的复制、填编号、登记 opc.toml、建锚、生成 AGENTS、索引、看板、钩子、校验全部自动完成；下面的手工步骤只在命令不可用时兜底。
 > **原则**：每公司内 E/T/P/TSK 编号空间独立；公司 ID 全局唯一（C001、C002…递增，建司前扫 OPC 根查重）。
 
 ## 一、交互式问卷（建司前逐项确认，P18）

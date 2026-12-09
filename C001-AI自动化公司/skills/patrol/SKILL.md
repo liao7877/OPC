@@ -36,6 +36,7 @@ triggers: [巡检, 巡查, 公司体检, 例行检查, 心跳, 服务巡检]
 | 17 | 看板告警兜底 | dashboard `risks.warnings` 中未被 2/3 号关键词认领的告警（worklog 撞号 / 非工单填 ticket / deliverable 失效 / roster 异常 / 事务类等） | dashboard-data.js risks | 按告警文案处置；若为 worklog 撞号/占位符类，查写入方是否绕过 worklog 门禁（`opc_model --append`） |
 | 18 | 外部集成 | 外部同步冲突、删除待确认、连接失败 | .opc-sync 投影 | 按 opc_sync 状态处置 |
 | 19 | 工位整洁度 | 员工工位根目录堆了非骨架文件；项目资料目录 ≥3 项却无导航（README / 接入与导航） | E*/ 与 employee.toml 项目资料目录 | 员工按 `opc://org/files` 自己整理（只提示，不代搬） |
+| 20 | 技能生命周期与冲突 | 技能复审到期（review_by）；弃用过了停用日（sunset）仍生效；替代品不存在；同名技能冲突（规矩被下层改 / 覆盖没写 derived_from） | 各层 skills/*/SKILL.md frontmatter | 技能 owner 按 `opc://org/conduct` §6 处理（续期 / 转 archived / 改 derived_from），删除先问用户 |
 
 > 13~16 号（2026-08-30 决策 #19 新增）：#13 依赖环；#14/#15/#16 是知识库**腐烂防护三条**——**机器只发现，处置一律人工裁决**，永不自动删除，只降级与归档（可逆；CPU 的 eviction 是硬件无损淘汰，知识不能照搬）。三条并入每日 09:00 摘要，不实时弹窗。阈值在 `opc.toml [knowledge]`（`review_warn_days` / `dupe_similarity` / `cold_hits_days`）。
 

@@ -20,3 +20,4 @@ timeout_minutes = 30
 # paths = ["workspace/example-source"]
 # opc_project = ""             # 对应公司项目实体 ID（如 P0004），可空
 # notes = "一句话：资料怎么看、注意什么"
+# status = "active"            # active 接活 / paused 暂停（接活先确认是否恢复）/ closed 已结项（不再按别名自动派活，点名仍可查）

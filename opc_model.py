@@ -37,6 +37,7 @@ import locale
 import os
 import re
 import secrets
+import shutil
 import sys
 import threading
 import time
@@ -209,6 +210,46 @@ LOCK_STALE_SECONDS = 30.0   # 仅用于无效/不可探测持有者的残留兜�
 LOCK_HEARTBEAT_SECONDS = 5.0
 
 
+_BOOT_TIME = []
+
+
+def _boot_time():
+    """本机最近一次开机的 epoch 秒（拿不到返回 None）。用于识别「开机前拿的锁」：
+    重启后 PID 会被别的进程复用，_pid_alive 会把孤儿锁误判为活（2026-12-09 实测：
+    服务锁残留 PID 949，重启后被系统小组件占用，服务 11 天起不来）。结果按进程缓存。"""
+    if _BOOT_TIME:
+        return _BOOT_TIME[0]
+    bt = None
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            k32.GetTickCount64.restype = ctypes.c_ulonglong
+            bt = time.time() - k32.GetTickCount64() / 1000.0
+        elif os.path.isfile("/proc/stat"):
+            with open("/proc/stat", encoding="ascii", errors="replace") as fh:
+                bt = next((float(ln.split()[1]) for ln in fh if ln.startswith("btime ")), None)
+        else:
+            import subprocess
+            out = subprocess.run(["sysctl", "-n", "kern.boottime"], capture_output=True, text=True, timeout=2).stdout
+            m = re.search(r"sec\s*=\s*(\d+)", out)
+            bt = float(m.group(1)) if m else None
+    except Exception:
+        bt = None
+    _BOOT_TIME.append(bt)
+    return bt
+
+
+def _acquired_before_boot(holder):
+    """锁是在本次开机前拿的 → 持有者不可能还活着（不管它的 PID 现在属于谁）。留 60 秒余量。"""
+    try:
+        at = float(holder.get("acquired_at"))
+    except (TypeError, ValueError):
+        return False
+    bt = _boot_time()
+    return bt is not None and at < bt - 60
+
+
 def _pid_alive(pid):
     """锁持有者进程存活判定（file_lock 抢占用）。
     Windows 刻意不用 os.kill(pid, 0)：≤3.12 对任意非 CTRL 信号直接 TerminateProcess
@@ -315,7 +356,7 @@ def file_lock(path, timeout=10.0, poll=0.05):
             holder = _read_lock(lock_path)
             holder_pid = holder.get("pid")
             # 空/半写锁是创建窗口，等待而不是抢占。
-            holder_dead = bool(holder_pid) and not _pid_alive(int(holder_pid))
+            holder_dead = bool(holder_pid) and (not _pid_alive(int(holder_pid)) or _acquired_before_boot(holder))
             heartbeat = holder.get("heartbeat")
             try:
                 stale = time.time() - float(heartbeat) > LOCK_STALE_SECONDS
@@ -654,8 +695,8 @@ def list_skills(layer_dir):
         return out
     for d in sorted(sdir.iterdir()):
         sk = d / "SKILL.md"
-        if not sk.is_file():
-            continue
+        if not sk.is_file() or d.name.startswith(("_", ".")):
+            continue                       # _template 等是骨架/模板，不是技能
         fm, _, _ = parse_frontmatter(_read(sk))
         desc = str(fm.get("description") or "")
         triggers = fm.get("triggers")
@@ -668,9 +709,36 @@ def list_skills(layer_dir):
                     "desc": desc, "triggers": triggers, "summary": summary,
                     "grants": _as_list(fm.get("grants")), "requires": _as_list(fm.get("requires")),
                     "mcp": str(fm.get("mcp") or "").strip(),
-                    "always": str(fm.get("always") or "").strip().lower() in ("true", "yes", "1", "是"),
+                    "always": _truthy(fm.get("always")),
+                    "kind": str(fm.get("kind") or "").strip().lower(),
+                    "denies": _as_list(fm.get("denies")),
+                    "derived_from": str(fm.get("derived_from") or "").strip(),
+                    "status": (str(fm.get("status") or "active").strip().lower() or "active"),
+                    "version": str(fm.get("version") or "").strip(),
+                    "owner": str(fm.get("owner") or "").strip(),
+                    "review_by": str(fm.get("review_by") or "").strip(),
+                    "replaced_by": str(fm.get("replaced_by") or "").strip(),
+                    "sunset": str(fm.get("sunset") or "").strip(),
                     "dir": str(d)})
     return out
+
+
+def _truthy(v):
+    return str(v or "").strip().lower() in ("true", "yes", "1", "是")
+
+
+# 技能生命周期（与知识库同构：状态进字段，永不自动删除）
+SKILL_STATUSES = ("draft", "active", "deprecated", "archived")
+
+
+def skill_kind(sk, level):
+    """规矩（policy）还是方法（method）。显式 kind 优先；always=必守 → 规矩；
+    否则按所在层：公司/团队级默认是规矩（P31「纪律 vs 手艺」：多人遵守的放上层），本人级默认是方法。"""
+    if sk.get("kind") in ("policy", "method"):
+        return sk["kind"]
+    if sk.get("always"):
+        return "policy"
+    return "method" if level == "本人" else "policy"
 
 
 def roster_teams(company_dir):
@@ -714,24 +782,345 @@ def employee_skill_layers(company_dir, emp_dir):
     return layers
 
 
-def employee_skills(company_dir, emp_dir, cid=None):
-    """员工拥有的全部技能（能力包）：本人 + 所在团队 + 公司；同名近层覆盖远层（OverlayFS 语义）。
-    每项附 level（来源层）与 ref（opc:// 引用；无 cid 时为相对/绝对路径）。"""
-    seen, out = set(), []
+def _skill_ref(sk, scope, cid):
+    if scope and cid:
+        kind, tid = scope
+        return (f"opc://company:{cid}/skill/{Path(sk['dir']).name}" if kind == "company"
+                else f"opc://company:{cid}/team/{tid}/skills/{Path(sk['dir']).name}/SKILL.md")
+    if scope:
+        return str(Path(sk["dir"]) / "SKILL.md")
+    return f"skills/{Path(sk['dir']).name}/SKILL.md"
+
+
+def disabled_packs_for(company_dir, emp_dir=None):
+    """被关闭的能力包（插件）名：组织 opc.toml [plugins].disable ∪ 员工 employee.toml [plugins].disable。
+    关闭 = 不加载：规则不进 AGENTS、工具权限收回、不进技能索引。"""
+    import tomllib
+    out, files = set(), []
+    cur = Path(company_dir).resolve()
+    for d in [cur, *cur.parents]:
+        if (d / "opc.toml").is_file():
+            files.append(d / "opc.toml")
+            break
+    if emp_dir:
+        files.append(Path(emp_dir) / "employee.toml")
+    for f in files:
+        if f.is_file():
+            try:
+                out |= {str(x) for x in ((tomllib.loads(_read(f)).get("plugins") or {}).get("disable") or [])}
+            except Exception:
+                continue
+    return out
+
+
+def resolve_employee_skills(company_dir, emp_dir, cid=None):
+    """员工能力包的冲突裁决 -> (生效技能列表, 冲突列表)。
+
+    规则（纪律从上，手艺从近，禁止优先，冲突显式）：
+      · 生命周期：archived 不加载；draft 只对作者本层生效；deprecated 照常加载但标弃用与替代品。
+      · 同名且上层有「规矩」→ 最上层的规矩生效，下层同名版本被拦下（冲突 blocked）。
+      · 同名且上层都是「方法」→ 最近的一层生效；近层没写 derived_from（声明自己改自哪一版）→ 冲突 undeclared。
+      · 工具：各层 grants 取并集；任何生效技能的 denies 优先于所有 grants（在运行时与工位配置里落实）。
+    每项附 level（来源层）、ref（引用）、kind（policy/method）。"""
+    by_name, order = {}, []
+    off = disabled_packs_for(company_dir, emp_dir)
     for label, layer, scope in employee_skill_layers(company_dir, emp_dir):
         for sk in list_skills(layer):
-            if sk["name"] in seen:
+            if sk["status"] == "archived" or (sk["status"] == "draft" and label != "本人") or sk["name"] in off:
                 continue
-            seen.add(sk["name"])
-            if scope and cid:
-                kind, tid = scope
-                ref = (f"opc://company:{cid}/skill/{Path(sk['dir']).name}" if kind == "company"
-                       else f"opc://company:{cid}/team/{tid}/skills/{Path(sk['dir']).name}/SKILL.md")
-            elif scope:
-                ref = str(Path(sk["dir"]) / "SKILL.md")
-            else:
-                ref = f"skills/{Path(sk['dir']).name}/SKILL.md"
-            out.append({**sk, "level": label, "ref": ref})
+            item = {**sk, "level": label, "ref": _skill_ref(sk, scope, cid), "kind": skill_kind(sk, label)}
+            if sk["name"] not in by_name:
+                by_name[sk["name"]] = []
+                order.append(sk["name"])
+            by_name[sk["name"]].append(item)          # 近 → 远
+    out, conflicts = [], []
+    for name in order:
+        cands = by_name[name]
+        if len(cands) == 1:
+            out.append(cands[0])
+            continue
+        upper_policy = [c for c in cands[1:] if c["kind"] == "policy"]
+        if upper_policy:
+            win = upper_policy[-1]                    # 最上层的规矩
+            for c in cands:
+                if c is not win:
+                    conflicts.append({"name": name, "type": "blocked", "winner": win["level"], "loser": c["level"],
+                                      "msg": f"{c['level']}的「{name}」与{win['level']}的规矩同名，已按{win['level']}版本执行"
+                                             f"（规矩只能由上层改；要更严的做法请换个名字另立技能）"})
+        else:
+            win = cands[0]
+            if not win["derived_from"]:
+                conflicts.append({"name": name, "type": "undeclared", "winner": win["level"], "loser": cands[1]["level"],
+                                  "msg": f"{win['level']}的「{name}」覆盖了{cands[1]['level']}的同名方法，但没写 derived_from"
+                                         f"（声明改自哪一版，上游更新时才能提醒你合并）"})
+        out.append({**win, "shadowed": [c["level"] for c in cands if c is not win]})
+    return out, conflicts
+
+
+def employee_skills(company_dir, emp_dir, cid=None):
+    """员工拥有的全部技能（能力包）：本人 + 所在团队 + 公司，冲突按 resolve_employee_skills 裁决。"""
+    return resolve_employee_skills(company_dir, emp_dir, cid)[0]
+
+
+def trigger_overlaps(skills):
+    """同一员工生效技能里，不同技能共用的触发词 -> {触发词: [技能名...]}（提示，不算错误）。"""
+    hit = {}
+    for sk in skills:
+        for t in sk["triggers"]:
+            hit.setdefault(t, []).append(sk["name"])
+    return {t: names for t, names in hit.items() if len(set(names)) > 1}
+
+
+def skill_conflicts(company_dir, cid=None):
+    """全公司员工的技能冲突 -> [{eid, name, type, msg}]（doctor/巡检消费）。"""
+    import opc_resolver
+    pfx = opc_resolver.entity_types().get("employee", "E")
+    out = []
+    cd = Path(company_dir)
+    for d in sorted(cd.iterdir()) if cd.is_dir() else []:
+        m = re.match(rf"^({pfx}\d+)(?:-|$)", d.name)
+        if d.is_dir() and m:
+            for c in resolve_employee_skills(cd, d, cid)[1]:
+                out.append({"eid": m.group(1), **c})
+    return out
+
+
+# ---------------------------------------------------------------- 技能（能力包）全生命周期
+# 草稿 draft → 生效 active → 弃用 deprecated（仍生效，提醒换用）→ 归档 archived（不再加载）→ 退役（移入 _retired/，可恢复）。
+# 机器给工具和影响分析，改状态记 CHANGELOG；删除级动作（retire）必须 confirm——宿主先问用户（P28/P29）。
+_REF_SKIP_DIRS = {".git", ".opc-runtime", "node_modules", "_AI工作区", "_retired", "__pycache__"}
+
+
+def _layer_label(company_dir, layer):
+    if os.path.realpath(layer) == os.path.realpath(company_dir):
+        return "公司"
+    m = re.match(r"^([A-Za-z]+\d+)", Path(layer).name)
+    return m.group(1) if m else Path(layer).name
+
+
+def find_skill_copies(company_dir, name):
+    """公司内所有同名技能（含各状态）-> [{layer, label, dir, status, version, owner, ...}]，公司层在前。"""
+    out = []
+    for layer, _ in _skill_layers_with_scope(company_dir):
+        for sk in list_skills(layer):
+            if name in (sk["name"], Path(sk["dir"]).name):
+                out.append({**sk, "layer": layer, "label": _layer_label(company_dir, layer)})
+    return out
+
+
+def _scan_refs(base, patterns, skip_dirs, max_bytes=512 * 1024):
+    hits = []
+    for dirpath, dirs, files in os.walk(base):
+        dirs[:] = [d for d in dirs if d not in _REF_SKIP_DIRS and not d.startswith(".")
+                   and os.path.realpath(os.path.join(dirpath, d)) not in skip_dirs]
+        for fn in files:
+            if not fn.endswith((".md", ".toml", ".json")) or fn in ("INDEX.md", "CHANGELOG.md"):
+                continue
+            fp = os.path.join(dirpath, fn)
+            try:
+                if os.path.getsize(fp) > max_bytes:
+                    continue
+                for i, line in enumerate(_read(Path(fp)).splitlines(), 1):
+                    if any(pt.search(line) for pt in patterns):
+                        hits.append(f"{os.path.relpath(fp, base)}:{i}")
+            except Exception:
+                continue
+    return hits
+
+
+def skill_impact(company_dir, name, cid=None):
+    """改/弃用/删除一个技能前的影响分析（只读）：
+    copies 各层副本；users 谁在用（按冲突裁决后的生效版本）；refs 哪些规范/workflow/配置点名引用；
+    grants/denies 它给出/收走的工具；derived 声明改自它的下层副本；successors 把它当替代品的旧技能。"""
+    import opc_resolver
+    cd = Path(company_dir)
+    copies = find_skill_copies(cd, name)
+    pfx = opc_resolver.entity_types().get("employee", "E")
+    users = []
+    for d in sorted(cd.iterdir()) if cd.is_dir() else []:
+        m = re.match(rf"^({pfx}\d+)(?:-|$)", d.name)
+        if d.is_dir() and m:
+            for sk in resolve_employee_skills(cd, d, cid)[0]:
+                if name in (sk["name"], Path(sk["dir"]).name):
+                    users.append({"eid": m.group(1), "level": sk["level"], "status": sk["status"],
+                                  "shadowed": sk.get("shadowed") or []})
+    pats = [re.compile(rf"skills?/{re.escape(name)}(?:/|\b)"), re.compile(rf"\[\[{re.escape(name)}\]\]")]
+    refs = _scan_refs(str(cd), pats, {os.path.realpath(c["dir"]) for c in copies})
+    allsk = [sk for layer, _ in _skill_layers_with_scope(cd) for sk in list_skills(layer)]
+    return {"name": name, "copies": copies, "users": users, "refs": refs,
+            "grants": sorted({g for c in copies for g in c["grants"]}),
+            "denies": sorted({g for c in copies for g in c["denies"]}),
+            "derived": [sk["dir"] for sk in allsk if sk["derived_from"].rstrip("/").endswith(f"/{name}")
+                        or sk["derived_from"] == name],
+            "successors": [sk["name"] for sk in allsk if sk["replaced_by"] == name]}
+
+
+def _fm_value(v):
+    if isinstance(v, (list, tuple)):
+        return json.dumps(list(v), ensure_ascii=False)
+    return str(v)
+
+
+def set_skill_meta(skill_dir, updates, actor="", note="", today=None):
+    """改技能 frontmatter 字段（值 None = 删字段），并在技能目录 CHANGELOG.md 追加一行。
+    -> {changed: {key: [旧, 新]}, warnings: [...]}。status 只接受 SKILL_STATUSES。"""
+    sk_path = Path(skill_dir) / "SKILL.md"
+    text = _read(sk_path)
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        raise ValueError(f"{sk_path} 没有 frontmatter")
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end is None:
+        raise ValueError(f"{sk_path} frontmatter 未闭合")
+    fm = parse_frontmatter(text)[0]
+    st = updates.get("status")
+    if st is not None and st not in SKILL_STATUSES:
+        raise ValueError(f"status 只能是 {'/'.join(SKILL_STATUSES)}")
+    changed, warnings = {}, []
+    for key, val in updates.items():
+        old = fm.get(key)
+        if (old in (None, "", []) and val in (None, "")) or (
+                old is not None and val is not None and _fm_value(old) == _fm_value(val)):
+            continue
+        idx = next((i for i in range(1, end) if re.match(rf"^{re.escape(key)}\s*:", lines[i])), None)
+        if val is None:
+            if idx is not None:
+                del lines[idx]
+                end -= 1
+        elif idx is not None:
+            lines[idx] = f"{key}: {_fm_value(val)}"
+        else:
+            lines.insert(end, f"{key}: {_fm_value(val)}")
+            end += 1
+        changed[key] = [old, val]
+    if not changed:
+        return {"changed": {}, "warnings": ["没有变化"]}
+    merged = {**fm, **{k: v for k, v in updates.items() if v is not None}}
+    if merged.get("status") == "deprecated" and not (merged.get("replaced_by") or merged.get("sunset")):
+        warnings.append("弃用最好写 replaced_by（换用谁）和 sunset（哪天停用），员工才知道往哪迁")
+    atomic_write(sk_path, "\n".join(lines) + "\n")
+    day = today or datetime.date.today().isoformat()
+    what = "；".join(f"{k}: {'' if o is None else _fm_value(o)} → {'（删除）' if n is None else _fm_value(n)}"
+                    for k, (o, n) in changed.items())
+    log = Path(skill_dir) / "CHANGELOG.md"
+    head = "" if log.is_file() else f"# {fm.get('name') or Path(skill_dir).name} 变更记录\n\n"
+    with open(log, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(f"{head}- {day} {actor or '未署名'}：{what}{('。' + note) if note else ''}\n")
+    return {"changed": changed, "warnings": warnings}
+
+
+def bump_skill_version(skill_dir, part="patch", actor="", note="", today=None):
+    """升版本号（major/minor/patch；无版本视为 1.0.0 起），记 CHANGELOG。"""
+    cur = str(parse_frontmatter(_read(Path(skill_dir) / "SKILL.md"))[0].get("version") or "1.0.0")
+    nums = [int(x) if x.isdigit() else 0 for x in (cur.split(".") + ["0", "0"])[:3]]
+    i = {"major": 0, "minor": 1, "patch": 2}.get(part)
+    if i is None:
+        raise ValueError("part 只能是 major/minor/patch")
+    nums[i] += 1
+    nums[i + 1:] = [0] * (2 - i)
+    return set_skill_meta(skill_dir, {"version": ".".join(map(str, nums))}, actor, note or f"升级（{part}）", today)
+
+
+def retire_skill(company_dir, skill_dir, confirm=False, cid=None, actor="", today=None):
+    """退役（删除）一个技能副本：只收 archived 状态；没有别的生效副本时，不能还有规范/配置引用它。
+    confirm=False 只返回检查结果；confirm=True 才移入本层 skills/_retired/<名>-<日期>/（可恢复，不进索引）。"""
+    sk = next((x for x in list_skills(Path(skill_dir).parent.parent)
+               if os.path.realpath(x["dir"]) == os.path.realpath(skill_dir)), None)
+    if sk is None:
+        raise ValueError(f"不是技能目录：{skill_dir}")
+    imp = skill_impact(company_dir, sk["name"], cid)
+    others = [c for c in imp["copies"] if os.path.realpath(c["dir"]) != os.path.realpath(skill_dir)
+              and c["status"] != "archived"]
+    blockers = []
+    if sk["status"] != "archived":
+        blockers.append(f"当前状态是 {sk['status']}：先标 deprecated（写 replaced_by/sunset）给员工迁移期，再转 archived，才能退役")
+    if not others and imp["refs"]:
+        blockers.append(f"还有 {len(imp['refs'])} 处引用（{'、'.join(imp['refs'][:3])}…）：先改掉引用")
+    if imp["derived"]:
+        blockers.append(f"有 {len(imp['derived'])} 个下层副本声明改自它：通知其 owner 改 derived_from 或一并处理")
+    res = {"skill": sk["name"], "dir": skill_dir, "blockers": blockers, "impact": imp, "retired_to": ""}
+    if blockers or not confirm:
+        return res
+    day = (today or datetime.date.today().isoformat())
+    dest = Path(skill_dir).parent / "_retired" / f"{Path(skill_dir).name}-{day}"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        dest = dest.with_name(dest.name + "-" + secrets.token_hex(2))
+    with open(Path(skill_dir) / "CHANGELOG.md", "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(f"- {day} {actor or '未署名'}：退役，移入 {dest.relative_to(Path(skill_dir).parent)}（可恢复：移回 skills/ 并改 status）\n")
+    shutil.move(str(skill_dir), str(dest))
+    res["retired_to"] = str(dest)
+    return res
+
+
+def layer_dir_of(company_dir, label):
+    """层标签（公司 / T001 / E0014）-> 层目录。"""
+    cd = Path(company_dir)
+    if str(label).strip() in ("", "公司", "company"):
+        return cd
+    lab = str(label).strip().upper()
+    d = next((x for x in sorted(cd.iterdir()) if x.is_dir() and re.match(rf"^{re.escape(lab)}(?:-|$)", x.name.upper())), None)
+    if d is None:
+        raise ValueError(f"公司里没有「{label}」这一层（写 公司 / 团队 ID / 员工 ID）")
+    return d
+
+
+def create_skill(company_dir, label, name, summary, triggers, actor="", fields=None, today=None):
+    """在指定层按技能模板新建能力包 -> 技能目录。默认 status=draft（只作者本层可见，写好正文再转 active）。
+    fields 可带 kind/always/grants/denies/requires/mcp/derived_from/owner/review_by。"""
+    if not re.match(r"^[a-z0-9][a-z0-9-]{1,63}$", name):
+        raise ValueError("技能名用小写字母、数字、短横线（kebab-case），2~64 字符")
+    layer = layer_dir_of(company_dir, label)
+    for c in find_skill_copies(company_dir, name):
+        if os.path.realpath(c["layer"]) == os.path.realpath(layer):
+            raise ValueError(f"{_layer_label(company_dir, layer)} 已有技能「{name}」——要改就改它（set_status/bump）")
+    triggers = [t for t in (triggers or []) if str(t).strip()]
+    if not triggers:
+        raise ValueError("至少给一个触发词（员工靠它知道什么时候用这个技能）")
+    day = today or datetime.date.today()
+    day = day if isinstance(day, str) else day.isoformat()
+    review = (datetime.date.fromisoformat(day) + datetime.timedelta(days=180)).isoformat()
+    meta = {"name": name, "description": f"{summary} 触发词：{'、'.join(triggers)}。", "summary": summary,
+            "triggers": triggers, "status": "draft", "version": "0.1.0",
+            "owner": actor or _layer_label(company_dir, layer), "review_by": review}
+    for k, v in (fields or {}).items():
+        if v not in (None, "", []):
+            meta[k] = v
+    fm = "\n".join(f"{k}: {_fm_value(v).lower() if isinstance(v, bool) else _fm_value(v)}" for k, v in meta.items())
+    body = (f"---\n{fm}\n---\n\n# {summary}\n\n> 自解释：本技能告诉你怎么完成【场景】。按步骤执行即可。\n\n"
+            "## 步骤\n1. ...\n\n## 红线\n- ...（凭据只写保管位置，不写原文）\n")
+    d = Path(layer) / "skills" / name
+    d.mkdir(parents=True, exist_ok=False)
+    atomic_write(d / "SKILL.md", body)
+    with open(d / "CHANGELOG.md", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(f"# {name} 变更记录\n\n- {day} {actor or '未署名'}：新建（draft，v0.1.0）\n")
+    return str(d)
+
+
+def skill_lifecycle_audit(company_dir, today=None):
+    """技能生命周期到期检查（巡检 #20 消费；只发现）-> [{ref, owner, msg}]。"""
+    day = today or datetime.date.today().isoformat()
+    out, names = [], set()
+    rows = []
+    for layer, _ in _skill_layers_with_scope(company_dir):
+        for sk in list_skills(layer):
+            names.add(sk["name"])
+            rows.append((_layer_label(company_dir, layer), sk))
+    for label, sk in rows:
+        ref, who = f"{label}:{sk['name']}", sk["owner"] or label
+        if sk["status"] in ("active", "deprecated") and sk["review_by"] and sk["review_by"] < day:
+            out.append({"ref": ref + ":review", "owner": who,
+                        "msg": f"{label} 技能「{sk['name']}」复审已到期（{sk['review_by']}）——确认仍适用后改 review_by，或标弃用"})
+        if sk["status"] == "deprecated":
+            if sk["sunset"] and sk["sunset"] < day:
+                out.append({"ref": ref + ":sunset", "owner": who,
+                            "msg": f"{label} 技能「{sk['name']}」已过停用日 {sk['sunset']} 仍在生效——转 archived（或延期改 sunset）"})
+            if not sk["replaced_by"] and not sk["sunset"]:
+                out.append({"ref": ref + ":nodate", "owner": who,
+                            "msg": f"{label} 技能「{sk['name']}」已弃用但没写 replaced_by / sunset——员工不知道换谁、何时停"})
+            if sk["replaced_by"] and sk["replaced_by"] not in names:
+                out.append({"ref": ref + ":dangling", "owner": who,
+                            "msg": f"{label} 技能「{sk['name']}」的替代品「{sk['replaced_by']}」不存在"})
     return out
 
 
@@ -783,7 +1172,7 @@ def sync_index(root, cid=None):
             if is_company:
                 rows = [{**sk, "level": "公司", "ref": (f"opc://company:{cid_here}/skill/{Path(sk['dir']).name}"
                                                        if cid_here else f"skills/{Path(sk['dir']).name}/SKILL.md")}
-                        for sk in list_skills(layer)]
+                        for sk in list_skills(layer) if sk["status"] in ("active", "deprecated")]
             else:
                 rows = employee_skills(comp, layer, cid_here)
                 if not cid_here:     # 模板：公司/团队级走相对公司根的路径，不落绝对路径
@@ -799,6 +1188,7 @@ def sync_index(root, cid=None):
                 f"# 技能披露索引（{Path(layer).name if not is_company else '公司级'}）",
                 "",
                 "> 「必守」= 开工即读全文并遵守；其余命中触发词才读。「工具」= 拥有此技能即放行的工具权限。",
+                "> 冲突规则：同名时上层的规矩优先、方法则近层优先（标「覆盖」）；「弃用」的照常可用但请改用替代品。",
                 "",
                 "| 技能 | 触发词（命中即加载） | 摘要 | 路径 |",
                 "|---|---|---|---|",
@@ -806,6 +1196,12 @@ def sync_index(root, cid=None):
             for s_ in rows:
                 tag = "" if s_["level"] in ("本人", "公司") or is_company else f"（{s_['level']}）"
                 tag += "【必守】" if s_.get("always") else ""
+                tag += "【草稿】" if s_.get("status") == "draft" else ""
+                if s_.get("status") == "deprecated":
+                    tag += f"【弃用{('→' + s_['replaced_by']) if s_.get('replaced_by') else ''}" \
+                           f"{('，' + s_['sunset'] + ' 停用') if s_.get('sunset') else ''}】"
+                if s_.get("shadowed"):
+                    tag += f"（覆盖{'、'.join(s_['shadowed'])}）"
                 tools = f"｜工具：{'、'.join(s_['grants'])}" if s_.get("grants") else ""
                 lines.append("| **%s**%s | %s | %s%s | `%s` |" % (
                     s_["name"], tag, "开工即读" if s_.get("always") else ("、".join(s_["triggers"]) or "—"),
@@ -1519,6 +1915,16 @@ def selftest():
         with file_lock(f):
             pass
         check("锁释放后可再取", True)
+        if _boot_time():                 # 重启后 PID 被复用：锁里的 PID「活着」但锁是开机前拿的 → 可抢
+            Path(str(f) + ".lock").write_text(json.dumps({"pid": os.getpid(), "token": "old",
+                                                          "acquired_at": _boot_time() - 3600,
+                                                          "heartbeat": _boot_time() - 3600}), encoding="utf-8")
+            try:
+                with file_lock(f, timeout=0.5):
+                    reboot_ok = True
+            except TimeoutError:
+                reboot_ok = False
+            check("锁：开机前拿的锁即使 PID 被复用也能抢回（服务重启后能起来）", reboot_ok)
         stale = Path(str(f) + ".lock")
         stale.write_text("x", encoding="utf-8")
         old_ts = time.time() - LOCK_STALE_SECONDS - 5
@@ -1616,6 +2022,57 @@ def selftest():
             check("工位整洁：有导航即不报", not any(":nav:" in g["ref"] for g in workspace_audit(ws)))
         finally:
             shutil.rmtree(ws, ignore_errors=True)
+        # 技能全生命周期：新建 → 改状态/升版本（记 CHANGELOG）→ 影响分析 → 退役（有引用拦下、confirm 才动、可恢复）
+        lc = Path(tempfile.mkdtemp())
+        try:
+            sh, emp7 = lc / "skills" / "shared", lc / "E0007-x"
+            sh.mkdir(parents=True)
+            (emp7 / "skills").mkdir(parents=True)
+            (sh / "SKILL.md").write_text("---\nname: shared\nsummary: 共享\ntriggers: [甲]\nversion: 1.0.0\n---\n正文\n",
+                                         encoding="utf-8")
+            (emp7 / "AGENTS.md").write_text("用 opc://company:C9/skill/shared 处理\n", encoding="utf-8")
+            d_new = create_skill(lc, "E0007", "my-tip", "我的窍门", ["乙"], "E0007", {"kind": "method"}, today="2026-12-09")
+            fm_new = parse_frontmatter((Path(d_new) / "SKILL.md").read_text(encoding="utf-8"))[0]
+            check("新建技能：草稿 + 模板字段 + 复审期 + CHANGELOG",
+                  fm_new.get("status") == "draft" and fm_new.get("triggers") == ["乙"] and fm_new.get("kind") == "method"
+                  and fm_new.get("review_by") == "2027-06-07" and (Path(d_new) / "CHANGELOG.md").is_file())
+            dup = bad = False
+            try:
+                create_skill(lc, "E0007", "my-tip", "x", ["乙"])
+            except ValueError:
+                dup = True
+            try:
+                create_skill(lc, "E0007", "坏名字", "x", ["乙"])
+            except ValueError:
+                bad = True
+            check("新建技能：同层重名、非法名拒绝", dup and bad)
+            r1 = set_skill_meta(sh, {"status": "deprecated"}, "E0000", "换新流程", today="2026-12-09")
+            check("弃用：改字段 + 提醒写替代品 + 记 CHANGELOG",
+                  list_skills(lc)[0]["status"] == "deprecated" and r1["warnings"]
+                  and "status:  → deprecated" in (sh / "CHANGELOG.md").read_text(encoding="utf-8"))
+            bump_skill_version(sh, "patch")
+            bump_skill_version(sh, "minor")
+            check("升版本：1.0.0 → 1.0.1 → 1.1.0", list_skills(lc)[0]["version"] == "1.1.0")
+            imp = skill_impact(lc, "shared")
+            check("影响分析：谁在用、谁引用",
+                  [u["eid"] for u in imp["users"]] == ["E0007"] and imp["refs"] == [os.path.join("E0007-x", "AGENTS.md") + ":1"])
+            check("退役：非 archived 拦下", retire_skill(lc, str(sh))["blockers"])
+            set_skill_meta(sh, {"status": "archived"})
+            check("退役：还有引用拦下", any("引用" in b for b in retire_skill(lc, str(sh))["blockers"]))
+            (emp7 / "AGENTS.md").write_text("已改用别的流程\n", encoding="utf-8")
+            dry = retire_skill(lc, str(sh))
+            check("退役：不带 confirm 只检查不动", not dry["blockers"] and not dry["retired_to"] and sh.is_dir())
+            done = retire_skill(lc, str(sh), confirm=True, today="2026-12-09")
+            check("退役：confirm 后移入 _retired（可恢复、不再进清单）",
+                  (lc / "skills" / "_retired" / "shared-2026-12-09" / "SKILL.md").is_file() and not sh.exists()
+                  and not list_skills(lc))
+            (sh2 := lc / "skills" / "old").mkdir()
+            (sh2 / "SKILL.md").write_text("---\nname: old\nstatus: deprecated\nsunset: 2026-01-01\nreplaced_by: ghost\n"
+                                          "review_by: 2026-02-01\n---\n", encoding="utf-8")
+            kinds = sorted(a_["ref"].rsplit(":", 1)[1] for a_ in skill_lifecycle_audit(lc, "2026-12-09"))
+            check("生命周期到期：复审到期 / 过停用日 / 替代品不存在", kinds == ["dangling", "review", "sunset"])
+        finally:
+            shutil.rmtree(lc, ignore_errors=True)
         idx = (kb / "INDEX.md").read_text(encoding="utf-8")
         check("索引收录条目", "报价三板斧" in idx)
         check("tag 归一（任务 → 工单，留痕原词）", "工单" in idx and "归一自：任务" in idx)
@@ -1745,6 +2202,7 @@ def main():
     ap.add_argument("--to", default="company", help="上浮目标：company / team:<id> / employee:<id>（默认 company）")
     ap.add_argument("--actor", default="", help="操作者（登记为条目 maintainer）")
     ap.add_argument("--kb-audit", action="store_true", help="知识库腐烂体检（过期/重复/失焦，只发现不处置）")
+    ap.add_argument("--skill-conflicts", action="store_true", help="技能冲突与触发词重叠明细（按员工）")
     ap.add_argument("--kb-drift", action="store_true",
                     help="KB.md 结构漂移排查（**人工按需**，不进自动巡检：自由文本误报率高）")
     ap.add_argument("--append", nargs=2, metavar=("目标文件", "内容文件"),
@@ -1812,6 +2270,26 @@ def main():
         ok, msg = promote_entry(root, a.promote, a.to, a.actor)
         print(("[ok] " if ok else "[拒绝] ") + msg)
         return 0 if ok else 1
+    if a.skill_conflicts:
+        import opc_resolver
+        pfx = opc_resolver.entity_types().get("employee", "E")
+        n = 0
+        for cid_here in opc_resolver.all_company_ids(root):
+            if a.company and cid_here != a.company:
+                continue
+            cd = Path(opc_resolver.load_company(cid_here, root).home_abs)
+            for d in sorted(cd.iterdir()):
+                m = re.match(rf"^({pfx}\d+)(?:-|$)", d.name)
+                if not (d.is_dir() and m):
+                    continue
+                skills, confs = resolve_employee_skills(cd, d, cid_here)
+                for c in confs:
+                    n += 1
+                    print(f"[冲突] {cid_here}/{m.group(1)} {c['type']}：{c['msg']}")
+                for t, names in sorted(trigger_overlaps(skills).items()):
+                    print(f"[重叠] {cid_here}/{m.group(1)} 触发词「{t}」→ {'、'.join(sorted(set(names)))}")
+        print(f"[done] 冲突 {n} 处（冲突须人裁决；重叠只是提示：同句会唤起多个技能，按 本人→团队→公司 就近）")
+        return 0
     if a.kb_audit:
         import tomllib
         cfg = {}

@@ -29,7 +29,7 @@ triggers: [机制, 制度, 新想法怎么落地, 放哪里, 建目录, 落位, 
 ### 类1 · 新实体
 
 新目录（命名：`{前缀}{序号}-{名称}`，目录自解释；C/T 三位、E/P 四位、TSK 五位；改名走 --rename-entity 一条龙）+ 实体卡（company/team/project/task.md 或 AGENTS.md）+ **登记**：
-- 员工 → 复制 `opc://company:C00x/templates/employee-template/`（四件套：AGENTS.md/CLAUDE.md/skills INDEX/junction，见 dispatch-sop 新建员工 SOP）→ 登 roster.md
+- 员工 → 复制 `opc://company:C00x/templates/employee-template/`（四件套：persona.md→AGENTS.md 生成物/CLAUDE.md/skills INDEX/junction，见 dispatch-sop 新建员工 SOP）→ 登 roster.md → `python opc.py build`
 - 工单 → `--new` 建单 → 登 task-index.md；拆分出的子单挂 `parent`
 - 团队 → 建 T00x 目录（team.md + notices.md + skills/）→ roster 相关员工「团队」列登记
 - 项目 → 建 P00xx 目录（project.md 含 `owner:` 项目负责人 + knowledge/ 子目录）
@@ -56,7 +56,7 @@ triggers: [机制, 制度, 新想法怎么落地, 放哪里, 建目录, 落位, 
 1. 纯流程无合规含义 → 只建技能；
 2. 纪律简单、操作已被现有技能覆盖 → 只建制度（`../../../../companies/C00x/公司规章制度/<名>.md`），正文声明要点+范围+红线，**引用现有技能为权威执行标准**；
 3. 纪律+新操作 → 制度+技能成对建（范例：《工单操作规范》+ ticket-system）。
-**落实**：按 dispatch-sop 的规章制度落实 SOP 执行（逐条判范围 → 公司条款改全员 AGENTS.md、团队条款改 team.md+成员、个体条款改该员工；先核对"已实现"避免重复落地；改动清单先过用户 → 备份 .bak → 执行 → 留引用行 → 汇报）。
+**落实**：按 dispatch-sop 的规章制度落实 SOP 执行（逐条判范围 → 公司条款改公司级能力包 rules.md、团队条款改 team.md+团队能力包、个体条款改该员工 persona.md，改完 `opc build` 生成 AGENTS；先核对"已实现"避免重复落地；改动清单先过用户 → 备份 .bak → 执行 → 留引用行 → 汇报）。
 **为什么不用公司级 skill 替代制度**：技能触发才加载（无触发场景的纪律会悬空）；审计追责要指认条款；制度修订须注明原因与日期（组织意志 vs 能力演进）；制度同时给人读。
 
 ### 类4 · 数据层扩展（工单/日志加字段）

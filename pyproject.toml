@@ -1,0 +1,29 @@
+# OPC 打包元数据（P4 仓内准备：只做本仓可安装，不拆仓、不发布 PyPI）
+#
+#   pip install -e .        # 在 OPC 根执行；之后任意目录可敲 `opc doctor`、`opc build`……
+#
+# 只支持可编辑安装（-e）：各脚本按自身文件位置向上找 opc.toml 定位 OPC 根，
+# 普通安装会把代码拷进 site-packages、找不到根。全部依赖是 Python 标准库。
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opc-company"
+version = "0.9.0"
+description = "OPC：把 AI 员工组织成一家公司的协调层（命名、派活、工单、看板、巡检、员工包）"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+opc = "opc:main"
+
+[tool.setuptools]
+py-modules = [
+    "opc", "opc_runtime", "opc_resolver", "opc_model", "opc_schema", "opc_tickets", "opc_dashboards",
+    "opc_patrol", "opc_service", "opc_sync", "opc_ask", "opc_mcp", "opc_session", "opc_build",
+    "opc_employee", "opc_init", "opc_privacy", "opc_publish", "opc_projection",
+    "opc_integrations", "opc_integration_bridge",
+]
+packages = ["integrations"]

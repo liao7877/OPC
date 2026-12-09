@@ -121,18 +121,20 @@ New-Item -ItemType Junction -Path "{层级}\.workbuddy\skills" -Target "{层级}
 
 ## 四点四、MCP 接入：聊天派活入口
 
-用户在任意可视化 Agent 里像平时聊天一样派活，靠的是 OPC 的 MCP 服务 `opc_mcp.py`（stdio，纯标准库，工具 `opc_team / opc_assign / opc_report / opc_runs`，`initialize` 自带宿主使用说明）。**用户不输入命令**；登记是一次性的机器动作。
+用户在任意可视化 Agent 里像平时聊天一样派活，靠的是 OPC 的 MCP 服务 `opc_mcp.py`（stdio，纯标准库，工具 `opc_team / opc_assign / opc_report / opc_runs / opc_skills`，`initialize` 自带宿主使用说明，按工位切换总管 / 员工单聊 / 团队接待）。**用户不输入命令**；登记是一次性的机器动作。
 
 | 平台 | 登记方式 | 状态 |
 |---|---|---|
-| Claude Code（CLI/桌面/IDE） | 项目级 `.mcp.json`（OPC 根 + 各公司目录），`.claude/settings.json` 的 `enabledMcpjsonServers` 预先放行 | bootstrap/doctor 自动 ✅ |
-| Cursor | 项目级 `.cursor/mcp.json`（同上两处） | 自动写入；界面生效待核实 ⏳ |
+| Claude Code（CLI/桌面/IDE） | 每个工位（OPC 根、公司、员工、团队目录）一份 `.mcp.json`；非根工位另生成 `.claude/settings.json`：门禁钩子（员工工位另加 SessionEnd 收工钩子 `opc_session.py finish`）、能力包放行/禁止工具、`enabledMcpjsonServers` | bootstrap/doctor/会话门禁自动 ✅ |
+| Cursor | 项目级 `.cursor/mcp.json`（同上各工位） | 自动写入；界面生效待核实 ⏳ |
 | WorkBuddy / Codex / ZCode | 用户级或位置未核实 → 不盲写；在平台的 MCP 设置里手动添加一次 | 待核实 ⏳ |
 
 手动添加时填（命令与参数取自 `.mcp.json` 里的 `opc` 条目，换机器以本机为准）：
 - 命令：Python ≥3.11 解释器绝对路径；参数：`<OPC 根>/opc_mcp.py`
 - 可选环境变量 `OPC_COMPANY=<公司 ID>`（不填 = 用户没点名公司时取 opc.toml 第一家）
 - Codex 形如 `~/.codex/config.toml` 的 `[mcp_servers.opc]`（command/args/env）——**待核实**后再写进 bootstrap
+
+**为什么每个工位一份**：Claude Code 只读启动目录的 `.claude/settings.json`，`.mcp.json` 是否向上查找没有文档保证（按「不查找」处理）；`CLAUDE.md` 会沿父目录加载，所以门禁注入规范链时跳过平台已原生加载的祖先层，避免重复。**待实测 ⏳**：平台是否原生加载祖先目录的 `AGENTS.md`（若是会与门禁注入重复）。
 
 宿主没有子代理能力时，按工牌在当前会话切换为员工身份完成（见 `opc_mcp.py` 使用说明）；不支持 MCP 的平台退回总管 dispatch-sop 模式 A/B。
 

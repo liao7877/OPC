@@ -39,9 +39,34 @@ INSTRUCTIONS = """OPC 是用户的数字员工公司。用户在对话里交代�
 3. 返回员工工牌时，用你平台的子代理/子任务能力启动员工，把工牌整段作为它的指令，不要自己代做；
    平台没有子代理就在当前会话按工牌切换为该员工身份完成，再切回。
 4. 员工结束后把它的最终输出原样交给 opc_report，再用一两句人话告诉用户结论；有待答问题就原样问用户，
+   回报里有负责人拆出的子任务就逐个 opc_assign 给组员；
    员工顺带发现的问题里「需拍板」的要转告用户；
    用户答复后再 opc_assign 同一员工（同项目会自动带上上次进展）。
+5. 用户要给员工/团队/公司加、改、弃用、删除技能/工具/流程时用 opc_skills：先 impact 看影响，
+   删除（retire）和跨层修改要把影响讲给用户、得到同意后才带 confirm=true。
 用户永远不需要输入任何命令。"""
+
+def instructions() -> str:
+    """按会话所在工位给宿主不同的接待方式：总管 / 员工单聊 / 团队接待。"""
+    eid, tid = os.environ.get("OPC_EMPLOYEE", ""), os.environ.get("OPC_TEAM", "")
+    if eid and not eid.endswith("0000"):
+        return (f"这是员工 {eid} 的工位会话：你就是 {eid}（人设见本目录 AGENTS.md）。用户直接交代的活你自己干，"
+                "不要用 opc_assign 派给自己；明显属于别的同事的活，才用 opc_assign 转出去。\n"
+                "收工时项目有进展：调 opc_report（不带 run_id），output 写一个 OPC-REPORT 回报块（status/project/summary/"
+                "deliverables/questions/findings），进展记进与派活共用的一本账，下次派活或单聊都能接上。\n"
+                "用户让你加、改、弃用、删技能/工具/流程时用 opc_skills（不填 layer = 你自己的）；动别人或上层的先问用户。"
+                "用户永远不需要输入任何命令。")
+    if tid:
+        try:
+            t = opc_ask.list_teams(_cid({})).get(tid) or {}
+        except Exception:
+            t = {}
+        return (f"这是团队 {tid}（{t.get('name', '')}）的接待会话，负责人 {t.get('lead') or '未设'}。"
+                f"用户交代的活默认派给本团队：调 opc_assign（team 已默认 {tid}）——能明确给一个组员就给他，"
+                "需要多人协作就交负责人拆分；返回工牌后用子代理执行，交 opc_report。负责人回报里有子任务就逐个派给组员，"
+                "全部回来后汇总给用户。\n" + INSTRUCTIONS)
+    return INSTRUCTIONS
+
 
 TOOLS = [
     {
@@ -59,6 +84,7 @@ TOOLS = [
         "inputSchema": {"type": "object", "required": ["task"], "properties": {
             "task": {"type": "string", "description": "用户交代的工作，尽量用原话"},
             "employee": {"type": "string", "description": "用户点名的员工 ID 或岗位名（可空）"},
+            "team": {"type": "string", "description": "派给团队：团队 ID 或团队名（可空；在团队目录开的会话默认本团队）"},
             "project": {"type": "string", "description": "用户点名的项目（可空，员工会自己判断）"},
             "ticket": {"type": "string", "description": "关联工单号 TSKxxxxx（可空）"},
             "mode": {"type": "string", "enum": ["subagent", "background"],
@@ -68,10 +94,13 @@ TOOLS = [
     {
         "name": "opc_report",
         "title": "员工交回报",
-        "description": "员工（子代理）干完后，把它的最终输出原样交回：记录结论、交付物、待用户回答的问题，并记住项目进展。",
-        "inputSchema": {"type": "object", "required": ["run_id", "output"], "properties": {
-            "run_id": {"type": "string", "description": "opc_assign 返回的 run_id"},
-            "output": {"type": "string", "description": "员工最终输出全文（含 OPC-REPORT 回报块）"},
+        "description": ("员工干完后交回报：记录结论、交付物、待答问题、顺带发现，并记住项目进展（派活与单聊共用一本账）。"
+                        "派活：带 run_id 原样交子代理的最终输出；单聊：员工收工时不带 run_id 记一笔。"),
+        "inputSchema": {"type": "object", "required": ["output"], "properties": {
+            "run_id": {"type": "string", "description": "opc_assign 返回的 run_id；用户直接找员工单聊时不填"},
+            "output": {"type": "string", "description": "员工最终输出全文（含 OPC-REPORT 回报块）；单聊收工时写一个回报块即可"},
+            "employee": {"type": "string", "description": "单聊时的员工 ID（在员工工位开的会话自动带上）"},
+            "project": {"type": "string", "description": "单聊时的项目 id（回报块里写了就不用填）"},
             "company": {"type": "string", "description": "公司 ID，默认当前会话所在公司"}}},
     },
     {
@@ -81,6 +110,33 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {
             "run_id": {"type": "string", "description": "可空；给出则看详情"},
             "employee": {"type": "string", "description": "可空；只看某员工"},
+            "company": {"type": "string", "description": "公司 ID，默认当前会话所在公司"}}},
+    },
+    {
+        "name": "opc_skills",
+        "title": "管理技能与工具",
+        "description": ("员工技能/工具/流程（能力包）的全生命周期：list 看清单与到期提醒；create 在某层新建（草稿，写好正文后 set_status active）；impact 改或删之前看影响（谁在用、谁引用、给了哪些工具）；"
+                        "set_status 改状态（draft/active/deprecated/archived，弃用写 replaced_by 与 sunset）；bump 升版本；"
+                        "retire 退役删除（仅 archived 且无引用，可恢复）。改动自动记技能 CHANGELOG 并刷新索引。"
+                        "retire、以及员工改别人或上层的技能，要先把 impact 结果告诉用户、得到同意后带 confirm=true 再调。"),
+        "inputSchema": {"type": "object", "required": ["action"], "properties": {
+            "action": {"type": "string", "enum": ["list", "create", "impact", "set_status", "bump", "retire"]},
+            "name": {"type": "string", "description": "技能名（list 不需要）"},
+            "layer": {"type": "string", "description": "同名技能有多份时指定哪层：公司 / 团队 ID / 员工 ID"},
+            "status": {"type": "string", "enum": ["draft", "active", "deprecated", "archived"]},
+            "replaced_by": {"type": "string", "description": "弃用时：换用哪个技能"},
+            "sunset": {"type": "string", "description": "弃用时：哪天转 archived（YYYY-MM-DD）"},
+            "review_by": {"type": "string", "description": "下次复审日期（YYYY-MM-DD）"},
+            "part": {"type": "string", "enum": ["major", "minor", "patch"], "description": "bump 升哪一位，默认 patch"},
+            "summary": {"type": "string", "description": "create：一句话说明做什么"},
+            "triggers": {"type": "array", "items": {"type": "string"}, "description": "create：触发词"},
+            "kind": {"type": "string", "enum": ["policy", "method"], "description": "create：policy 纪律（上层说了算）/ method 手艺（就近覆盖）"},
+            "always": {"type": "boolean", "description": "create：开工必读（流程/方法论类）"},
+            "grants": {"type": "array", "items": {"type": "string"}, "description": "create：放行的工具，如 Bash(dws:*)、mcp__pm"},
+            "denies": {"type": "array", "items": {"type": "string"}, "description": "create：禁止的工具（压过任何放行）"},
+            "requires": {"type": "array", "items": {"type": "string"}, "description": "create：依赖的本机命令"},
+            "note": {"type": "string", "description": "为什么改（记进 CHANGELOG）"},
+            "confirm": {"type": "boolean", "description": "用户已同意（retire 与越领地修改必填）"},
             "company": {"type": "string", "description": "公司 ID，默认当前会话所在公司"}}},
     },
 ]
@@ -114,8 +170,9 @@ def tool_team(args: dict) -> str:
 
 def tool_assign(args: dict) -> str:
     cid = _cid(args)
+    team = args.get("team") or (None if args.get("employee") else os.environ.get("OPC_TEAM"))
     plan = opc_ask.plan_run(cid, args.get("task") or "", args.get("employee") or None,
-                            args.get("project") or None, args.get("ticket") or None)
+                            args.get("project") or None, args.get("ticket") or None, team=team or None)
     if plan["status"] != "ready":
         cands = "；".join(f"{c['eid']} {c['role']}" for c in plan["candidates"]) or "（无匹配，请用户点名）"
         return (f"需要用户选：{plan['reason']}。候选：{cands}。\n"
@@ -139,7 +196,9 @@ def tool_assign(args: dict) -> str:
 
 def tool_report(args: dict) -> str:
     cid = _cid(args)
-    rec = opc_ask.submit_report(cid, args["run_id"], args.get("output") or "")
+    rec = opc_ask.submit_report(cid, args.get("run_id") or None, args.get("output") or "",
+                                employee=args.get("employee") or os.environ.get("OPC_EMPLOYEE"),
+                                project=args.get("project") or None)
     rep = rec.get("report") or {}
     lines = [f"已记录：{rec['eid']} {rec.get('role') or ''}｜状态：{rec['status']}｜项目：{rec.get('project') or '未定'}",
              f"结论：{rec.get('summary') or '（员工未给结论）'}"]
@@ -148,8 +207,16 @@ def tool_report(args: dict) -> str:
     lines += [f"待用户回答：{q}" for q in qs]
     fs = [f for f in rep.get("findings") or [] if f not in ("无", "none")]
     lines += [f"员工顺带发现：{f}" for f in fs]
+    asg = [a for a in rep.get("assignments") or [] if a not in ("无", "none")]
+    if asg:
+        lines.append("负责人拆出的子任务（请逐个调 opc_assign(employee=员工ID, task=子任务) 派出，照常执行与回报，全部回来后汇总给用户）：")
+        lines += [f"  - {a}" for a in asg]
     if rec["status"] == "unreported":
         lines.append("（员工没有按格式回报，已整段留档；请据原文向用户转述）")
+    if rec.get("worklog"):
+        lines.append(f"（已自动记 worklog {rec['worklog']}，员工不用再手写）")
+    elif rec.get("worklog_error"):
+        lines.append(f"（自动记 worklog 失败：{rec['worklog_error']}——请员工按 worklog-discipline 手动补一条）")
     tail = "请用人话把结论告诉用户"
     if qs:
         tail += "，并原样问出待答问题（带上员工给的推荐）；用户答复后带同一员工再调 opc_assign"
@@ -165,13 +232,113 @@ def tool_runs(args: dict) -> str:
         hit = opc_ask.find_run(cid, args["run_id"])
         return opc_ask.format_record(hit[0], full=True) if hit else f"没有运行记录 {args['run_id']}"
     runs = opc_ask.all_runs(cid)
-    if args.get("employee"):
-        want = args["employee"].strip().lower()
+    who = args.get("employee") or os.environ.get("OPC_EMPLOYEE")
+    if who:
+        want = who.strip().lower()
         runs = [r for r in runs if want in (str(r.get("eid", "")).lower(), str(r.get("role", "")).lower())]
     return "\n".join(opc_ask.format_record(r) for r in runs[:10]) or "暂无派活记录"
 
 
-HANDLERS = {"opc_team": tool_team, "opc_assign": tool_assign, "opc_report": tool_report, "opc_runs": tool_runs}
+def _skill_copy(cd: str, name: str, layer: str | None) -> dict:
+    copies = opc_ask.opc_model.find_skill_copies(cd, name)
+    if layer:
+        copies = [c for c in copies if c["label"].lower() == layer.strip().lower()]
+    if not copies:
+        raise ValueError(f"找不到技能「{name}」" + (f"（{layer} 层）" if layer else "") + "——先用 action=list 看清单")
+    if len(copies) > 1:
+        raise ValueError(f"「{name}」有 {len(copies)} 份：{'、'.join(c['label'] for c in copies)}——用 layer 指定改哪份")
+    return copies[0]
+
+
+def _impact_text(imp: dict) -> str:
+    lines = [f"技能「{imp['name']}」影响分析："]
+    lines += [f"- 副本：{c['label']}｜{c['status']}｜v{c['version'] or '-'}｜owner {c['owner'] or '-'}" for c in imp["copies"]]
+    used = "、".join(f"{u['eid']}（{u['level']}版）" for u in imp["users"]) or "无"
+    lines.append(f"- 正在用的员工 {len(imp['users'])} 人：{used}")
+    lines.append(f"- 规范/配置引用 {len(imp['refs'])} 处：" + ("、".join(imp["refs"][:8]) + ("…" if len(imp["refs"]) > 8 else "") or "无"))
+    if imp["grants"] or imp["denies"]:
+        lines.append(f"- 工具：放行 {imp['grants'] or '无'}；禁止 {imp['denies'] or '无'}（停用后这些权限随之收回/解除）")
+    if imp["derived"]:
+        lines.append(f"- 下层改编版 {len(imp['derived'])} 份（声明改自它，上游变动要通知其 owner）")
+    if imp["successors"]:
+        lines.append(f"- 它是这些旧技能的替代品：{'、'.join(imp['successors'])}")
+    return "\n".join(lines)
+
+
+def tool_skills(args: dict) -> str:
+    cid = _cid(args)
+    model = opc_ask.opc_model
+    root = opc_ask._root()
+    cd = opc_ask.opc_resolver.load_company(cid, root).home_abs
+    act, name = args.get("action"), (args.get("name") or "").strip()
+    me = os.environ.get("OPC_EMPLOYEE", "")
+    if act == "list":
+        emp = next((e for e in opc_ask.list_employees(cid, root) if me and e["eid"] == me), None)
+        if emp:
+            skills, confs = model.resolve_employee_skills(cd, emp["dir"], cid)
+            head = f"{me} 生效的技能 {len(skills)} 个："
+            rows = [f"- {s['name']}｜{s['level']}｜{s['kind']}｜{s['status']}｜v{s['version'] or '-'}"
+                    + (f"｜弃用→{s['replaced_by'] or '?'}" if s["status"] == "deprecated" else "") for s in skills]
+        else:
+            confs = model.skill_conflicts(cd, cid)
+            head = f"公司 {cid} 全部技能："
+            rows = [f"- {sk['name']}｜{model._layer_label(cd, layer)}｜{sk['status']}｜v{sk['version'] or '-'}｜owner {sk['owner'] or '-'}"
+                    for layer, _ in model._skill_layers_with_scope(cd) for sk in model.list_skills(layer)
+                    if "template" not in layer]
+        due = model.skill_lifecycle_audit(cd)
+        tail = [f"冲突 {len(confs)} 处：" + "；".join(c["msg"] for c in confs[:3])] if confs else []
+        tail += ["到期提醒：" + "；".join(d["msg"] for d in due[:5])] if due else []
+        return "\n".join([head, *rows, *tail])
+    if not name:
+        raise ValueError("请给出技能名 name")
+    if act == "impact":
+        return _impact_text(model.skill_impact(cd, name, cid))
+    if act == "create":
+        label = args.get("layer") or me or "公司"
+        if me and label != me and not args.get("confirm"):
+            return (f"在{label}层新建技能会影响该层所有员工，不是你（{me}）的领地——先问再办。"
+                    "把要建什么、为什么告诉用户，同意后带 confirm=true 再调；只给自己用就不填 layer。")
+        fields = {k: args[k] for k in ("kind", "always", "grants", "denies", "requires") if args.get(k)}
+        d = model.create_skill(cd, label, name, (args.get("summary") or "").strip() or name,
+                               args.get("triggers") or [], me or "用户（经宿主）", fields)
+        model.sync_index(root, cid)
+        same = [c["label"] for c in model.find_skill_copies(cd, name) if os.path.realpath(c["dir"]) != os.path.realpath(d)]
+        return (f"已新建技能草稿：{d}/SKILL.md（draft，只本层作者可见）。下一步：把步骤与红线写进正文，"
+                f"再调 set_status status=active 生效。" + (f"\n注意：{'、'.join(same)} 已有同名技能——"
+                "纪律类会被上层拦下；手艺类请在 frontmatter 写 derived_from 声明改自哪份。" if same else ""))
+    c = _skill_copy(cd, name, args.get("layer"))
+    foreign = bool(me) and c["label"] != me
+    if act in ("set_status", "bump") and foreign and not args.get("confirm"):
+        return (f"「{name}」在{c['label']}层，不是你（{me}）的领地——属于「先问再办」。\n" + _impact_text(model.skill_impact(cd, name, cid))
+                + "\n把上面影响和你的建议告诉用户；用户同意后带 confirm=true 再调，或请该层 owner 来改。")
+    actor = me or "用户（经宿主）"
+    if act == "set_status":
+        ups = {k: args[k] for k in ("status", "replaced_by", "sunset", "review_by") if args.get(k)}
+        if not ups:
+            raise ValueError("set_status 至少给 status / replaced_by / sunset / review_by 之一")
+        res = model.set_skill_meta(c["dir"], ups, actor, args.get("note", ""))
+    elif act == "bump":
+        res = model.bump_skill_version(c["dir"], args.get("part") or "patch", actor, args.get("note", ""))
+    elif act == "retire":
+        res = model.retire_skill(cd, c["dir"], confirm=bool(args.get("confirm")), cid=cid, actor=actor)
+        if res["blockers"]:
+            return "还不能退役：\n" + "\n".join(f"- {b}" for b in res["blockers"]) + "\n" + _impact_text(res["impact"])
+        if not res["retired_to"]:
+            return (_impact_text(res["impact"]) + "\n检查通过，可以退役（移入 _retired/，可恢复）。"
+                    "把上面影响告诉用户，用户同意后带 confirm=true 再调。")
+        model.sync_index(root, cid)
+        return f"已退役「{name}」：移入 {res['retired_to']}（恢复 = 移回 skills/ 并改 status）。索引已刷新。"
+    else:
+        raise ValueError(f"未知 action：{act}")
+    model.sync_index(root, cid)
+    if not res["changed"]:
+        return "没有变化（字段已是目标值）"
+    what = "；".join(f"{k}: {o or '（空）'} → {n}" for k, (o, n) in res["changed"].items())
+    return (f"已更新「{name}」（{c['label']}层）：{what}。已记 CHANGELOG、刷新索引。"
+            + ("\n提醒：" + "；".join(res["warnings"]) if res["warnings"] else ""))
+
+
+HANDLERS = {"opc_skills": tool_skills, "opc_team": tool_team, "opc_assign": tool_assign, "opc_report": tool_report, "opc_runs": tool_runs}
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +353,7 @@ def handle(msg: dict) -> dict | None:
         want = (msg.get("params") or {}).get("protocolVersion")
         return _ok(mid, {"protocolVersion": want if want in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0],
                          "capabilities": {"tools": {"listChanged": False}},
-                         "serverInfo": SERVER_INFO, "instructions": INSTRUCTIONS})
+                         "serverInfo": SERVER_INFO, "instructions": instructions()})
     if method == "ping":
         return _ok(mid, {})
     if method == "tools/list":
@@ -272,7 +439,7 @@ def selftest() -> int:
     check("initialize：协议版本/工具能力/使用说明", init.get("protocolVersion") == "2025-06-18"
           and "tools" in init.get("capabilities", {}) and "opc_assign" in init.get("instructions", ""))
     names = [t["name"] for t in replies.get(2, {}).get("result", {}).get("tools", [])]
-    check("tools/list：四个工具", names == ["opc_team", "opc_assign", "opc_report", "opc_runs"])
+    check("tools/list：五个工具", names == ["opc_team", "opc_assign", "opc_report", "opc_runs", "opc_skills"])
     check("通知不应答", None not in replies and len(replies) == 5)
     check("未知工具 → 参数错误", replies.get(3, {}).get("error", {}).get("code") == -32602)
     r4 = replies.get(4, {}).get("result", {})

@@ -1,0 +1,4 @@
+- `knowledge/` 是你的员工级知识库（可写），团队级、公司级只读。随手记进 memory/；提炼过、下次还用得上的进 knowledge/。
+- 查询由近及远：先读本级 `knowledge/INDEX.md`，命中才读条目，没有再查团队级、公司级，命中即停。
+- 简报提示有待整理文件时：按 `opc://company:{cid}/knowledge/KB.md` 的条目模板补 frontmatter 登记；分类拿不准就带选项问用户。
+- 上浮：脱离你仍成立、且有 2 位以上同事用得上，向 lead 或总管发起，不自己往上级目录写；要改上级条目就复制到本级并写 `derived_from`。

@@ -12,7 +12,7 @@
 
 ## 组织架构
 - 团队/员工/项目：新公司初始仅总管 E0000；团队与员工由 000 号总管按 dispatch-sop 按需搭建
-- **新建员工**：总管按 `templates/employee-template/` 模板 + `dispatch-sop` 的「新建员工 SOP」执行（AGENTS.md / CLAUDE.md / skills INDEX / junction 四件套，禁止退回老结构）
+- **新建员工**：总管按 `templates/employee-template/` 模板 + `dispatch-sop` 的「新建员工 SOP」执行（persona.md 写人设、AGENTS.md 由 `python opc.py build` 生成；CLAUDE.md / skills INDEX / junction 照旧，禁止退回老结构）
 
 ## 全局规范（文件系统即领域模型）
 - **命名规范**：实体目录名 = `{前缀}{序号}-{名称}`，其中员工含类别中缀 `{ID}-AI员工-{岗位}`（如 `E0001-AI员工-<岗位>`；生成器解析显示名时自动剥离中缀）；团队/项目为 `{ID}-{名称}`（如 `T001-AI开发团队`、`P0001-示例项目`）——目录自解释：打开仓库即知谁是谁；序号位数：C/T 三位（C001/T001）、E/P 四位（E0000/P0001）、TSK 五位（TSK00001）；公司目录同名法 `C00X-<名称>`

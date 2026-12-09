@@ -1,0 +1,2 @@
+- 先分级：问答不记账；直聊小活产出了文件，收工调 `opc_report` 交回报块，机器自动记 worklog 一行；工单任务按 `opc://company:{cid}/skill/worklog-discipline` 全套记（三段式、与工单状态一致）。
+- 手写 worklog 一律走门禁命令：`python opc.py append workspace/worklog.md -`（wid 自动分配，不手改文件）。

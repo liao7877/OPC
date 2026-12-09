@@ -22,6 +22,8 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
      - 返回**员工工牌**（工位、授权资料目录、允许的操作、项目台账、上次进展、回报契约）→ 用你平台的子代理原样执行，**你不代做**；平台无子代理就在当前会话按工牌切成该员工身份做完再切回。
      - 员工结束 → 把它的最终输出原样交 `opc_report`：记结论/交付物/待答问题，并记住「员工×项目」进展，下次派同项目自动带上。
      - 回报 `need_input`/`blocked` = 员工停在安全点等拍板：把 questions 原样问用户，答复后带同一员工再 `opc_assign`。用户问「XX 做得怎样了」→ `opc_runs`。
+     - **三种对话方式**：用户在公司目录开会话 = 找你；在员工目录开会话 = 与该员工单聊（员工自己干，收工 `opc_report` 不带 run_id 记进展，与派活共用一本账，你 `opc_runs` 能看到）；在团队目录开会话或说「@团队名」= 派给团队（`opc_assign` 带 team）：能明确给一个组员就给他，需要协作就交负责人，负责人回报里的 `assignments` 逐行 `opc_assign` 给组员，全部回来后汇总。负责人与成员只看 roster。
+     - **技能/工具/流程的增改退**：用 `opc_skills`——先 `impact` 看谁在用、谁引用、放开了哪些工具，再 `create / set_status / bump / retire`；退役和跨层修改要先把影响讲给用户、得到同意（`confirm`）。规则见 `opc://org/conduct` §6。
      - 长活可 `mode=background`：OPC 在员工工位后台拉起他自己的 CLI 会话（同项目续接），完成弹系统通知；需要本机 CLI 已登录可用。
      - 员工没有 `employee.toml` 也能派（按岗位职责匹配、无项目台账、只读权限）；要让他自动判项目、放行工具，给他补档案（模板 `templates/employee-template/employee.toml`）。
      - 无 MCP 的环境（脚本/排障）：同一能力的命令行是 `python opc_ask.py --company C00x ...`（在 OPC 根，`--help` 看用法）——只给 agent 自己用，不转述给用户。
@@ -52,7 +54,7 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
 
 ## 员工培训（不人肉）
 - 工单系统使用规范 = 公司级技能 `opc://company:C00x/skill/ticket-system`（自解释、自包含）
-- 新员工入职：确认其 AGENTS.md 已引用该技能即可，无需逐人培训
+- 新员工入职：无需逐人培训——各层能力包的 rules.md 由 `python opc.py build` 自动写进每位员工的 AGENTS.md
 
 ## 规章制度落实 SOP（2026-08-27 定稿）
 > 触发：用户说"把 XX 规章制度落实一下 / 按规章管理员工 / 改规范"。
@@ -61,14 +63,14 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
 1. **接指令**：确认要落实的规章（文件名或主题；不明确就问）
 2. **读规章**：到 `../../../../companies/C00x/公司规章制度/` 定位文件，解析内容（任意格式，总管负责转换理解）
 3. **按条款判范围**：**逐条判定**（一份混合规章可拆多条分别落实）——
-   - 公司条款（"所有员工/全员"）→ 改**所有员工** AGENTS.md 及相关 skills
-   - 团队条款（点名"T001 团队"）→ 改 **team.md + 团队 skills + 该团队所有成员**
-   - 个体条款（点名 E0xx）→ 仅改该员工
+   - 公司条款（"所有员工/全员"）→ 改公司级能力包（规则写进 `rules.md`，全员 AGENTS.md 由 `opc build` 生成，不逐人改）
+   - 团队条款（点名"T001 团队"）→ 改 **team.md + 团队能力包**（rules.md 自动进该团队成员的 AGENTS.md）
+   - 个体条款（点名 E0xx）→ 仅改该员工的 persona.md 或其私有能力包
    - 条款要求建/改 skill → 按员工模板 `skills/_template/SKILL.md` 规范执行（frontmatter 写全 name/description/triggers/summary，INDEX 由 --sync-index 生成）
    - **⚠️ 先核对"已实现"**：条款要求的机制若已由现有目录结构/技能/文档实现（如工单规范已由 ticket-system 技能 + tasks/ 结构覆盖）→ **不改文件，仅确认引用行存在**（员工 AGENTS.md / team.md 是否已引用对应技能或规章）——避免重复落地、制造双份真相（P2）
 4. **出改动清单**：列出"将改哪些文件、每处怎么改（新增/修改/删除）"，**先给用户过目确认**（P24 零风险可逆）
 5. **备份**：确认后，被改文件先复制 `.bak`（同名备份，可回滚）
-6. **执行**：按清单改文件（AGENTS.md / team.md / skills 等；INDEX.md 属生成物，由 --sync-index 重生成）；**落实后在被改的 team.md / 员工 AGENTS.md 留「适用规章」引用行**（只引用不复制）：`适用规章：../../../../companies/C00x/公司规章制度/XX.md`
+6. **执行**：按清单改文件（persona.md / team.md / 能力包 SKILL.md 与 rules.md 等；员工 AGENTS.md 与 INDEX.md 是生成物，改完跑 `python opc.py build` 与 `python opc.py index`）；**落实后在被改的 team.md / 员工 persona.md 留「适用规章」引用行**（只引用不复制）：`适用规章：../../../../companies/C00x/公司规章制度/XX.md`
 7. **汇报**：改了哪些文件、备份位置、如何回滚
 
 ## 知识库自治与结构权属
@@ -85,8 +87,8 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
 > 模板：`opc://company:C00x/templates/employee-template/`（标准骨架，含全部机制文件与占位符）。
 
 1. **编号**：查 roster.md，取下一个编号（如 E0003），岗位名按职责定 → 目录 `../E000x-AI员工-<岗位名>/`（目录自解释：{编号}-{岗位}）
-2. **复制模板**：把 `opc://company:C00x/templates/employee-template/` 整体复制为 `../E000x-AI员工-<岗位名>/`（含 AGENTS.md / CLAUDE.md / workflow.md / memory/ / workspace/ / skills/ / .workbuddy/）
-3. **改人设**：编辑 AGENTS.md —— 替换全部【替换】占位符（编号/岗位名/职责/红线）；CLAUDE.md 保持一行 `@AGENTS.md`
+2. **复制模板**：把 `opc://company:C00x/templates/employee-template/` 整体复制为 `../E000x-AI员工-<岗位名>/`（含 persona.md / CLAUDE.md / workflow.md / memory/ / workspace/ / skills/ / .workbuddy/）
+3. **改人设**：编辑 persona.md —— 替换全部【替换】占位符（岗位名/职责/红线）；编号与团队来自花名册，不写；AGENTS.md 是生成物不手改；CLAUDE.md 保持一行 `@AGENTS.md`
 4. **建私有技能**：按需复制 `skills/_template/SKILL.md` 为 `<技能>/SKILL.md`，填 frontmatter（name + description + **triggers** + **summary**，技能元数据唯一真相在此）；建好即自动可被 `opc://company:<id>/skill/<名称>` 解析；跑 `python opc_model.py --sync-index` 重生成该员工 `skills/INDEX.md`（生成物，「登记」动作消失）
 5. **建 junction（关键，模板复制不会带过来）**：
    ```powershell
@@ -96,9 +98,18 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
    或（推荐，全层幂等重建）：回 OPC 根跑 `python opc_resolver.py --ensure-links`
    验证：`ls -i .workbuddy/skills/<技能>/SKILL.md skills/<技能>/SKILL.md` inode 相同
 6. **登记 roster.md**：追加一行（ID / 岗位 / 目录路径）
-7. **验证三件套**：AGENTS.md（WorkBuddy/Codex 自动加载，技能引用走 `opc://company:<id>/skill/<名称>`）、CLAUDE.md（Claude Code 一行导入）、.workbuddy/skills junction（平台披露通道）— 原"公司级 skills/INDEX.md"披露层已废弃（公司级技能走平台披露），员工私有技能的 skills/INDEX.md **保留**为披露索引（生成物，--sync-index 重生成），四件套 = 三件套 + 员工私有索引
+7. **生成与装钩子**：回 OPC 根跑 `python opc.py build`（persona.md + 花名册 + 生效能力包 rules.md → AGENTS.md），再跑 `python opc.py hooks`（新工位的会话钩子与聊天派活配置）
+8. **验证三件套**：AGENTS.md（WorkBuddy/Codex 自动加载，技能引用走 `opc://company:<id>/skill/<名称>`）、CLAUDE.md（Claude Code 一行导入）、.workbuddy/skills junction（平台披露通道）— 原"公司级 skills/INDEX.md"披露层已废弃（公司级技能走平台披露），员工私有技能的 skills/INDEX.md **保留**为披露索引（生成物，--sync-index 重生成），四件套 = 三件套 + 员工私有索引
 
-> ⚠️ 新建员工**一律按本 SOP 新标准**（AGENTS.md/CLAUDE.md/INDEX(生成物)/junction）；老结构（单数 AGENT.md、无索引、无 junction）**已废弃**，不得沿用。
+> ⚠️ 新建员工**一律按本 SOP 新标准**（persona.md→AGENTS.md(生成物)/CLAUDE.md/INDEX(生成物)/junction）；老结构（单数 AGENT.md、无索引、无 junction）**已废弃**，不得沿用。
+
+## 员工打包、安装、升级（员工包）
+> 用户说「把 XX 打个包 / 发给别的公司 / 装一个 XX 员工 / 升级 XX」时用。员工包只带岗位能力（Profile：persona、workflow、技能、标 `portable: true` 的知识、lessons.md），记忆、工作区、项目归属永不进包。
+
+1. **打包**：`python opc.py employee pack E00xx`。隐私扫描命中即拦，报告在 `_AI工作区/员工包/PACK_REPORT-*.md`：密钥类改源文件；个人信息类改源文件或经用户同意加 `--redact`（只在包内替换）；提示类过目即可。**外发前先给用户看报告**（对外发送 = 先问再办）。
+2. **安装**：`python opc.py employee install <包.zip> [--role 岗位名]`（`--dry-run` 先看）：自动给新编号、登记花名册、生成 AGENTS、装钩子。之后在 `employee.toml` 补 `[[projects]]` 项目归属，必要时调团队。
+3. **升级**：`python opc.py employee upgrade E00xx <新包.zip> --dry-run` 先看清单再正式跑；本地改过的文件不覆盖（新版旁放 `.upgrade-new`，带员工合并），旧版进 `_AI工作区/升级备份-*`。
+4. **经验蒸馏**：`python opc.py employee distill E00xx` 从 memory 提候选到员工 `_AI工作区/lessons-候选-*.md`，员工或用户勾选 `[x]` 后 `--accept` 并入 lessons.md（仍含个人信息的会被拒收）。
 
 ## 员工改名 SOP（2026-08-29 决策 #17：改名零改动，一条命令）
 > 目录名保留自解释（`E0001-AI员工-售前工程师`），改名的一切机械动作由命令包办——引用层（opc:// / 实体 ID）本就免疫改名（ID 前缀扫描发现）。
@@ -106,7 +117,7 @@ triggers: [派任务, 派发, 分配, 接需求, 调度, 建工单, 创建任务
 1. **一条命令**（OPC 根）：`python opc_resolver.py --rename-entity E0001 新岗位说明`
    自动完成：git mv 改目录名 → 重建稳定锚/技能披露链接 → 同步 roster「路径」列与「岗位」列口径 → 重跑看板数据 → 全文旧目录名按 ID 映射自动改写 → 门禁终检
    预演加 `--dry-run`。手动在资源管理器里改了目录名？跑 `python opc_resolver.py --heal-entity-refs` 同样一键自愈（OPC 服务巡检周期兜底时也会自动重建断链）
-2. **改人设**（命令管不到的内容）：该员工 AGENTS.md（标题/岗位字段/职责描述）+ workflow.md 标题；按需落新私有技能
+2. **改人设**（命令管不到的内容）：该员工 persona.md（标题/职责描述；岗位字段取花名册）+ workflow.md 标题，再跑 `python opc.py build`；按需落新私有技能
 3. **留痕**：worklog 记一条 + task messages 留痕（机制/结构类工作不可免记）
 
 > 历史留痕区（worklog/memory/archive）里的旧目录名**不被改写**——旧名是历史事实（只增不删）。

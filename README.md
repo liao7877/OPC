@@ -84,6 +84,13 @@ run_boards.bat once                     # 可选：手动重建看板数据（bo
 python3 opc_resolver.py --selftest && python3 opc_model.py --selftest
 python3 opc_tickets.py --selftest && python3 opc_dashboards.py --selftest && python3 opc_patrol.py --selftest
 python3 opc_sync.py --selftest && python3 integrations/feishu.py --selftest  # 在线协作内核 + 飞书 fake HTTP
+python3 opc.py selftest                 # 或一条命令跑全部模块自测
+
+# —— 统一入口（旧脚本照常可用；`python3 opc.py help` 看全部）——
+python3 opc.py doctor | check | build | hooks | patrol | boards
+python3 opc.py employee pack E0014      # 员工打包（先扫隐私，命中即拦，报告在 _AI工作区/员工包/）
+python3 opc.py members                  # 成员与角色（私有 members.toml）
+# 想在任意目录敲 `opc`：在 OPC 根 `pip install -e .`（只支持可编辑安装，不发布 PyPI）
 
 # —— 看板不同步时（新电脑 / 目录搬家 / 多份 clone）——
 python3 opc_resolver.py --doctor   # 服务探活含「根身份校验」：端口上是别的根的服务会点名 + 给处置命令；自启项指向旧目录则自动重写
@@ -104,9 +111,9 @@ python3 opc_resolver.py --ensure-links  # 零参数，按 company.md 的「公�
 
 **0. 想派活（日常使用入口，小白从这开始）**：把 `companies/C001/E0000/`（每家公司各自的 E0000 总管目录）当工作区打开一个 agent 会话——总管的身份、职责、技能会自动加载，用自然语言说需求即可；系统的命名/看板/巡检/门禁维护由机制层与总管兜底，你不需要了解实现，也不需要手动维护任何文件。完整使用手册（怎么对话/机制地图/FAQ）：浏览器打开 [`USER_GUIDE.html`](USER_GUIDE.html)。
 
-**1. 开一家新公司（推荐走技能）**
-- 加载 `create-company` 技能，按 `company-template/` 脚手架 + `PRINCIPLES.md` 规范拉起新公司目录。
-- 或手动复制 `company-template/` 重命名为 `C00X-xxx`，再填 `company.md` / `AGENTS.md`。
+**1. 开一家新公司（一条命令）**
+- `python3 opc.py init --name 公司名 --biz 一句话业务域`：复制母版、填编号、登记 opc.toml、建锚、生成 AGENTS、索引、看板、钩子、引用校验一次做完（`--dry-run` 先看）；聊天里对总管说「再建一家公司」即可。
+- 员工人设写在各员工目录的 `persona.md`，AGENTS.md 是 `python3 opc.py build` 的生成物（不手改）。
 - 纪律类技能（ticket-system 等 7 项）真相源在实例：改完实例侧跑 `python opc_resolver.py --sync-skills` 单向刷进模板（C 方案），`--diff-template` 复核归一。
 
 **2. 接平台披露（以 WorkBuddy 为例）**

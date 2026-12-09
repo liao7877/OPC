@@ -8,6 +8,16 @@ triggers: [触发词1, 触发词2]
 # grants: ["Bash(dws:*)"]         # 工具权限：拥有此技能的员工运行时自动放行（命令行前缀、MCP 工具名 mcp__<服务>）
 # requires: [dws]                 # 依赖的本机命令：没装时开工自检提示、员工停下请示
 # mcp: mcp.json                   # 本技能目录内的 MCP 配置片段 {"mcpServers": {...}}：员工后台会话自动挂载（自研工具服务走这里）
+# denies: ["Bash(rm -rf:*)"]     # 禁用工具：拥有此技能的员工一律不许用（禁止优先，压过任何 grants）
+# kind: method                    # policy=纪律（上层说了算，下层同名改不动）/ method=手艺（就近覆盖）；不写：always 或公司/团队层→policy，本人层→method
+# derived_from: opc://company:<cid>/skill/<名称>   # 覆盖上层同名手艺时必填：声明改自哪份（不写 = 未声明冲突，doctor 报警）
+# ---- 生命周期（可选；不写 = active）----
+# status: active                  # draft（只本人可见）/ active / deprecated（仍生效但提醒换用）/ archived（不再生效，可删）
+# version: 1.0.0                  # 改了行为就升版本，并在本目录 CHANGELOG.md 记一行
+# owner: E0001                    # 维护人：负责更新、回复冲突与弃用
+# review_by: 2027-06-30           # 到期复审：巡检到期提醒维护人确认是否仍适用
+# replaced_by: 新技能名            # deprecated 时填：换用谁
+# sunset: 2027-03-31              # deprecated 时填：哪天转 archived
 ---
 
 # 技能标题

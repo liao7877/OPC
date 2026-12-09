@@ -72,6 +72,7 @@ CONTRACT = """# OPC 员工运行时契约（run {run_id}）
 - 开工仪式按需精简：工位卡与 worklog 照常；跳过「开工保活 run_boards」（看板由 OPC 服务刷新），不必「向总管报到等待任务」——任务就在下面。
 - 项目：任务里已判定项目就按它处理；未判定就对照你的项目台账自己判断，判断不了填 unknown 并提问。
 - 职业素养（opc://org/conduct）：带方案来——提问附选项并标推荐；自主分级——领地内可撤回的自己办，跨领地/生产/删除或覆盖交付物/花钱/对外/权限/改用户设计的结构先问；文件按 opc://org/files 放——正式交付进项目主目录，过程材料进 _AI工作区/，已交付的不覆盖。
+- 规矩与方法冲突：上层的规矩（公司/团队级、必守）优先于你自己的做法；方法类同名时近层优先；两份规定说法矛盾时先按规矩做，并在 findings 写「需拍板」。
 - 主动发现：干活时顺带看到的矛盾、过期、到期、隐患、断点写进 findings，标 已处理 / 建议 / 需拍板；没有写 无，不凑数。
 - 结束时在最后输出一个回报块（运行时据此回报总管、续接会话；不要放进代码块）：
 <<<OPC-REPORT
@@ -84,6 +85,8 @@ questions:
 - <需要用户回答的问题（附选项与推荐），没有就写 无>
 findings:
 - <[已处理|建议|需拍板] 问题 —— 影响 —— 已做/建议，没有就写 无>
+assignments:
+- <只有团队负责人拆活时写：员工ID: 子任务（含验收标准）；其余情况写 无>
 OPC-REPORT>>>"""
 
 
@@ -112,6 +115,14 @@ def platform_config(org: dict, name: str) -> dict:
     return dict(plat, name=name)
 
 
+# 项目生命周期：active 正常接活；paused 暂停（仍可路由，员工先确认是否恢复）；closed 已结项（不再按别名自动路由，点名仍可查）
+PROJECT_STATUSES = ("active", "paused", "closed")
+
+
+def _live(projects: list[dict]) -> list[dict]:
+    return [p for p in projects if p.get("status", "active") != "closed"]
+
+
 def load_profile(emp_dir: str | os.PathLike) -> dict:
     """读 employee.toml（缺失 = 全默认、无项目台账）。只做结构校验，不解析路径。"""
     path = Path(emp_dir) / PROFILE_NAME
@@ -127,6 +138,9 @@ def load_profile(emp_dir: str | os.PathLike) -> dict:
         if not _ID_RE.match(pid) or pid in seen:
             raise ValueError(f"{path}：项目 id 非法或重复：{pid!r}（允许字母数字 _ -）")
         seen.add(pid)
+        st = str(p.get("status") or "active").strip().lower()
+        if st not in PROJECT_STATUSES:
+            raise ValueError(f"{path}：项目 {pid} 的 status={st!r} 非法（可选：{'/'.join(PROJECT_STATUSES)}）")
         projects.append({
             "id": pid,
             "name": str(p.get("name") or pid),
@@ -134,6 +148,7 @@ def load_profile(emp_dir: str | os.PathLike) -> dict:
             "paths": [str(x) for x in p.get("paths") or []],
             "opc_project": str(p.get("opc_project") or ""),
             "notes": str(p.get("notes") or ""),
+            "status": st,
         })
     return {"path": str(path), "exists": path.is_file(), "runtime": runtime, "projects": projects}
 
@@ -148,9 +163,9 @@ def _resolve_dir(emp_dir: str, ref: str) -> str:
 # 找人：@提及 / --to / 工单 owner / 按职责与项目别名打分
 # ---------------------------------------------------------------------------
 
-def list_employees(cid: str) -> list[dict]:
+def list_employees(cid: str, root: str | None = None) -> list[dict]:
     import opc_dashboards
-    cfg = opc_resolver.load_company(cid)
+    cfg = opc_resolver.load_company(cid, root)
     warnings = []
     with contextlib.redirect_stdout(io.StringIO()):
         roster = opc_dashboards.parse_roster(cfg.roster_abs, warnings)
@@ -165,8 +180,82 @@ def list_employees(cid: str) -> list[dict]:
         except Exception as exc:          # 档案坏了也要能被点名，只是不参与项目匹配
             profile = {"path": "", "exists": False, "runtime": dict(DEFAULT_RUNTIME), "projects": [], "error": str(exc)}
         out.append({"eid": eid, "role": row.get("role", ""), "status": row.get("status", ""),
-                    "note": row.get("note", ""), "dir": emp_dir, "profile": profile})
+                    "note": row.get("note", ""), "dir": emp_dir, "profile": profile,
+                    "teams": row.get("teams") or [], "rank": row.get("rank", "")})
     return out
+
+
+def list_teams(cid: str, root: str | None = None, emps: list[dict] | None = None) -> dict:
+    """团队 -> {tid: {dir, name, lead, members}}。成员与 lead 的唯一真相是 roster「团队」「角色」列。"""
+    home = opc_resolver.load_company(cid, root).home_abs
+    pfx = opc_resolver.entity_types().get("team", "T")
+    emps = list_employees(cid, root) if emps is None else emps
+    teams = {}
+    for d in sorted(os.listdir(home)) if os.path.isdir(home) else []:
+        m = re.match(rf"^({pfx}\d+)(?:-(.+))?$", d)
+        if m and os.path.isdir(os.path.join(home, d)):
+            teams[m.group(1)] = {"dir": os.path.realpath(os.path.join(home, d)), "name": m.group(2) or m.group(1),
+                                 "lead": None, "members": []}
+    for e in emps:
+        if e["status"] not in ("在职", ""):
+            continue
+        for tid in e.get("teams") or []:
+            if tid in teams:
+                teams[tid]["members"].append(e["eid"])
+                if str(e.get("rank", "")).lower() == "lead":
+                    teams[tid]["lead"] = e["eid"]
+    return teams
+
+
+def workspace_targets(cid: str, root: str | None = None) -> list[dict]:
+    """用户可能直接开会话的工位：公司目录（找总管）、每位在职员工（单聊）、每个团队（找团队）。"""
+    home = os.path.realpath(opc_resolver.load_company(cid, root).home_abs)
+    out = [{"dir": home, "kind": "company", "cid": cid, "env": {"OPC_COMPANY": cid}}]
+    try:
+        emps = list_employees(cid, root)
+    except Exception:
+        emps = []
+    for e in emps:
+        if e["status"] in ("在职", "") and os.path.isdir(e["dir"]):
+            out.append({"dir": e["dir"], "kind": "employee", "cid": cid, "id": e["eid"], "emp": e,
+                        "env": {"OPC_COMPANY": cid, "OPC_EMPLOYEE": e["eid"]}})
+    try:
+        teams = list_teams(cid, root, emps)
+    except Exception:
+        teams = {}
+    for tid, t in teams.items():
+        out.append({"dir": t["dir"], "kind": "team", "cid": cid, "id": tid,
+                    "env": {"OPC_COMPANY": cid, "OPC_TEAM": tid}})
+    return out
+
+
+# Claude 交互会话的权限模式（employee.toml permission_mode → settings permissions.defaultMode）
+_INTERACTIVE_MODES = {"acceptEdits": "acceptEdits", "plan": "plan"}
+
+
+def workspace_config(target: dict, root: str | None = None) -> dict:
+    """工位本机配置的期望内容：MCP 服务（opc + 能力包工具服务）、放行/禁止的工具、权限模式。
+    员工单聊时用的就是这份——与派活时工牌里的权限同源（employee.toml + 能力包）。"""
+    servers, allow, deny, mode = {}, [], [], None
+    if target["kind"] == "employee":
+        emp = target["emp"]
+        rt = emp["profile"]["runtime"]
+        caps = employee_capabilities(target["cid"], emp["dir"], root)
+        allow = list(rt.get("allowed_tools") or [])
+        allow += [g for c in caps for g in c["grants"] if g not in allow]
+        deny = list(rt.get("disallowed_tools") or [])
+        deny += [d for c in caps for d in c.get("denies") or [] if d not in deny]
+        allow = [a for a in allow if a not in deny]
+        mode = _INTERACTIVE_MODES.get(rt.get("permission_mode") or "")
+        for c in caps:
+            if c["mcp"]:
+                servers.update((_read_json(Path(c["dir"]) / c["mcp"], {}) or {}).get("mcpServers") or {})
+        if rt.get("mcp_config"):
+            try:
+                servers.update((_read_json(Path(_resolve_dir(emp["dir"], rt["mcp_config"])), {}) or {}).get("mcpServers") or {})
+            except Exception:
+                pass
+    return {"servers": servers, "allow": allow, "deny": deny, "mode": mode}
 
 
 def _norm(s: str) -> str:
@@ -191,7 +280,7 @@ def _alias_hits(project: dict, text: str) -> list[str]:
 
 def score_employee(emp: dict, text: str) -> tuple[int, list[str]]:
     score, why = 0, []
-    for p in emp["profile"]["projects"]:
+    for p in _live(emp["profile"]["projects"]):
         hits = _alias_hits(p, text)
         if hits:
             score += 10 + 2 * (len(hits) - 1)
@@ -206,16 +295,32 @@ def score_employee(emp: dict, text: str) -> tuple[int, list[str]]:
     return score, why
 
 
-def find_employee(emps: list[dict], text: str, to: str | None = None) -> tuple[dict | None, list[tuple[int, dict, list[str]]], str]:
-    """返回 (选中员工, 候选打分表, 依据)。选不出唯一人选时员工为 None，调用方按候选问人。"""
+def match_employee(emps: list[dict], name: str) -> dict | None:
+    """按员工 ID / 岗位名点名；岗位名允许唯一的部分匹配（「@OA与邮件」）。"""
+    n = _norm(name)
+    exact = [e for e in emps if n in (_norm(e["eid"]), _norm(e["role"]))]
+    if exact:
+        return exact[0]
+    part = [e for e in emps if len(n) >= 2 and n in _norm(e["role"])]
+    return part[0] if len(part) == 1 else None
+
+
+def find_employee(emps: list[dict], text: str, to: str | None = None,
+                  pool: list[dict] | None = None) -> tuple[dict | None, list[tuple[int, dict, list[str]]], str]:
+    """返回 (选中员工, 候选打分表, 依据)。选不出唯一人选时员工为 None，调用方按候选问人。
+    pool：限定候选范围（派给团队时 = 团队成员）。"""
     wanted = [to] if to else _MENTION_RE.findall(text)
     for w in wanted:
-        for e in emps:
-            if _norm(w) in (_norm(e["eid"]), _norm(e["role"])):
-                return e, [], f"点名 @{w}"
+        e = match_employee(emps, w)
+        if e is not None:
+            if e["status"] not in ("在职", ""):
+                raise ValueError(f"{e['eid']} {e['role']} 当前状态是「{e['status']}」，不能派活——请换人或先改花名册")
+            return e, [], f"点名 @{w}"
         if to:
             raise ValueError(f"花名册里没有「{to}」（可写员工 ID 或岗位名）")
-    pool = [e for e in emps if e["eid"] != "E0000" and e["status"] in ("在职", "")]
+    if pool is None:
+        pool = [e for e in emps if not e["eid"].endswith("0000")]
+    pool = [e for e in pool if e["status"] in ("在职", "")]
     ranked = sorted(((*score_employee(e, text), e) for e in pool), key=lambda x: -x[0])
     ranked = [(s, e, why) for s, why, e in ranked if s > 0]
     if not ranked:
@@ -236,8 +341,9 @@ def resolve_project(profile: dict, text: str, explicit: str | None = None) -> tu
             if explicit in (p["id"], p["name"], p["opc_project"]):
                 return p, "点名"
         raise ValueError(f"员工项目台账里没有「{explicit}」（已有：{'、'.join(p['id'] for p in projects) or '无'}）")
+    projects = _live(projects)
     if not projects:
-        return None, "员工无项目台账"
+        return None, "员工无进行中的项目"
     scored = sorted(((len(_alias_hits(p, text)), p) for p in projects), key=lambda x: -x[0])
     if scored[0][0] and (len(scored) == 1 or scored[0][0] > scored[1][0]):
         return scored[0][1], "别名命中：" + "、".join(_alias_hits(scored[0][1], text)[:3])
@@ -298,7 +404,7 @@ def parse_report(text: str) -> dict:
     blocks = _REPORT_RE.findall(text or "")
     if not blocks:
         return {}
-    lists = ("deliverables", "questions", "findings")
+    lists = ("deliverables", "questions", "findings", "assignments")
     report, key = {k: [] for k in lists}, None
     for raw in blocks[-1].splitlines():
         line = raw.strip()
@@ -357,6 +463,14 @@ def capability_lines(caps: list[dict], missing_cmds: list[str]) -> list[str]:
     if tools:
         lines.append("【你可用的工具】" + "；".join(f"{'、'.join(c['grants'])}（来自 {c['name']}·{c['level']}，用法读 {c['ref']}）"
                                               for c in tools))
+    dep = [c for c in caps if c.get("status") == "deprecated"]
+    if dep:
+        lines.append("【弃用提醒】" + "；".join(
+            f"{c['name']}（{c['level']}）已弃用" + (f"，改用 {c['replaced_by']}" if c.get("replaced_by") else "")
+            + (f"，{c['sunset']} 停用" if c.get("sunset") else "") for c in dep))
+    denies = sorted({d for c in caps for d in c.get("denies") or []})
+    if denies:
+        lines.append(f"【禁止的工具】{'、'.join(denies)}（上层规矩禁止，任何放行都不覆盖）")
     if missing_cmds:
         lines.append(f"【工具缺失】本机未安装：{'、'.join(missing_cmds)}——相关操作做不了就写进回报请示，不要找替代方案绕过。")
     others = [c for c in caps if not c.get("always")]
@@ -366,7 +480,7 @@ def capability_lines(caps: list[dict], missing_cmds: list[str]) -> list[str]:
 
 
 def build_prompts(run_id, emp, profile, text, project, reason, ticket_dir, chain_docs,
-                  where="在你自己的工位（当前目录）上拉起", caps=None, missing_cmds=None):
+                  where="在你自己的工位（当前目录）上拉起", caps=None, missing_cmds=None, team=None):
     system = CONTRACT.format(run_id=run_id, eid=emp["eid"], role=emp["role"] or "员工", where=where)
     if chain_docs:
         system += "\n\n# 上级规范链（运行时注入；当前层 AGENTS 由平台原生加载）"
@@ -387,13 +501,19 @@ def build_prompts(run_id, emp, profile, text, project, reason, ticket_dir, chain
         lines.append(f"【上次在这个项目】{prev.get('at') or ''}｜{prev.get('status')}｜任务：{prev.get('task')}｜结论：{prev.get('summary')}")
         if prev.get("questions"):
             lines.append("  当时待用户回答：" + "；".join(prev["questions"]) + "（本次任务可能就是答复）")
+    if team and team.get("orchestrate"):
+        roster_txt = "；".join(f"{m['eid']} {m['role']}" for m in team["members"])
+        lines.append(f"【团队任务】这是派给团队 {team['id']}（{team['name']}）的活，你是负责人。成员：{roster_txt}。"
+                     "先判断怎么分：你自己能做的直接做；需要组员做的，在回报块 assignments 里每行写「- 员工ID: 子任务（含验收标准）」，"
+                     "宿主会逐个派出去，结果回来后由你或总管汇总。不要替组员把他们的活做掉。")
     lines += capability_lines(caps or [], missing_cmds or [])
     if profile["projects"]:
         lines.append("【你的项目台账】")
         for p in profile["projects"]:
             alias = "、".join(p["aliases"][:8]) or "无"
             extra = f"｜{p['notes']}" if p["notes"] else ""
-            lines.append(f"- {p['id']}｜{p['name']}｜别名：{alias}｜资料：{'、'.join(p['paths']) or '无'}{extra}")
+            tag = {"paused": "【暂停中，接活先确认是否恢复】", "closed": "【已结项，只查不改，新需求先问】"}.get(p.get("status"), "")
+            lines.append(f"- {p['id']}｜{tag}{p['name']}｜别名：{alias}｜资料：{'、'.join(p['paths']) or '无'}{extra}")
     return system, "\n".join(lines)
 
 
@@ -486,8 +606,23 @@ def parse_output(plat: dict, stdout: str, last_message_file: str) -> dict:
 # 派活：plan（组装）→ execute（拉起 + 记录 + 回报）
 # ---------------------------------------------------------------------------
 
+def find_team(teams: dict, text: str, team: str | None = None) -> str | None:
+    """团队：显式参数，或任务原话里 @T001 / @团队名（「@开发团队」可部分匹配，唯一才算）。"""
+    names = [team] if team else _MENTION_RE.findall(text)
+    for w in names:
+        n = _norm(w)
+        hits = [tid for tid, t in teams.items() if n in (_norm(tid), _norm(t["name"]))]
+        hits = hits or [tid for tid, t in teams.items() if len(n) >= 2 and n in _norm(t["name"])]
+        if len(hits) == 1:
+            return hits[0]
+        if team:
+            known = "、".join(f"{k} {v['name']}" for k, v in teams.items())
+            raise ValueError(f"没有团队「{team}」（可写 {known}）")
+    return None
+
+
 def plan_run(cid: str, text: str, to: str | None = None, project: str | None = None,
-             ticket: str | None = None) -> dict:
+             ticket: str | None = None, team: str | None = None) -> dict:
     root = _root()
     org = org_config(root)
     ticket_dir, fm = (None, {})
@@ -496,11 +631,30 @@ def plan_run(cid: str, text: str, to: str | None = None, project: str | None = N
         text = text or f"处理工单 {ticket}：{fm.get('title', '')}"
         to = to or (str(fm.get("owner") or "") or None)
     emps = list_employees(cid)
-    emp, ranked, why = find_employee(emps, text, to)
-    plan = {"cid": cid, "text": text, "ticket": ticket, "ticket_dir": ticket_dir,
+    teams = list_teams(cid, emps=emps)
+    tid = None if to else find_team(teams, text, team)
+    team_info = None
+    if tid:
+        t = teams[tid]
+        members = [e for e in emps if e["eid"] in t["members"]]
+        team_info = {"id": tid, "name": t["name"], "lead": t["lead"],
+                     "members": [{"eid": e["eid"], "role": e["role"]} for e in members]}
+        emp, ranked, why = find_employee(emps, text, None, pool=members)
+        if emp is not None:
+            why = f"团队 {tid} 内：{why}"
+        elif t["lead"]:                       # 团队的活分不清给谁 / 需要多人 → 交负责人拆
+            emp = next(e for e in emps if e["eid"] == t["lead"])
+            why = f"派给团队 {tid}（{t['name']}），由负责人拆分协调"
+            team_info["orchestrate"] = True
+    else:
+        emp, ranked, why = find_employee(emps, text, to)
+    plan = {"cid": cid, "text": text, "ticket": ticket, "ticket_dir": ticket_dir, "team": team_info,
             "candidates": [{"eid": e["eid"], "role": e["role"], "score": s, "why": w} for s, e, w in ranked]}
     if emp is None:
-        plan.update(status="need_employee", reason=why)
+        plan.update(status="need_employee", reason=why if not tid else f"团队 {tid} 没有负责人，且{why}")
+        if tid and not plan["candidates"]:
+            plan["candidates"] = [{"eid": m["eid"], "role": m["role"], "score": 0, "why": ["团队成员"]}
+                                  for m in team_info["members"]]
         return plan
     profile = emp["profile"]
     if profile.get("error"):
@@ -530,6 +684,9 @@ def plan_run(cid: str, text: str, to: str | None = None, project: str | None = N
             add_dirs.append(sd)
     allowed = list(profile["runtime"].get("allowed_tools") or [])
     allowed += [g for c in caps for g in c["grants"] if g not in allowed]
+    denied = list(profile["runtime"].get("disallowed_tools") or [])
+    denied += [d for c in caps for d in c.get("denies") or [] if d not in denied]
+    allowed = [a for a in allowed if a not in denied]          # 禁止优先于任何放行
     missing_cmds = sorted({r for c in caps if c["grants"] or c["always"] for r in c["requires"] if not shutil.which(r)})
     mcp_sources = []
     if profile["runtime"].get("mcp_config"):
@@ -541,17 +698,18 @@ def plan_run(cid: str, text: str, to: str | None = None, project: str | None = N
     plan.update(status="ready", eid=emp["eid"], role=emp["role"], emp_dir=emp["dir"], why=why,
                 project=proj, project_reason=preason, project_key=project_key, platform=plat["name"],
                 session_id=session_id, add_dirs=add_dirs, missing_dirs=missing, mcp_config=mcp,
-                mcp_sources=mcp_sources, allowed_tools=allowed, missing_cmds=missing_cmds,
-                capabilities=[{k: c[k] for k in ("name", "level", "ref", "always", "grants", "requires", "dir", "mcp")}
+                mcp_sources=mcp_sources, allowed_tools=allowed, denied_tools=denied, missing_cmds=missing_cmds,
+                capabilities=[{k: c.get(k) for k in ("name", "level", "ref", "always", "grants", "denies", "requires",
+                                                     "dir", "mcp", "kind", "status", "replaced_by", "sunset")}
                               for c in caps],
                 timeout_minutes=float(profile["runtime"].get("timeout_minutes") or 30))
     return plan
 
 
-def employee_capabilities(cid: str, emp_dir: str) -> list[dict]:
+def employee_capabilities(cid: str, emp_dir: str, root: str | None = None) -> list[dict]:
     """员工拥有的能力包（本人 + 所在团队 + 公司技能；同名近层覆盖远层）。"""
     try:
-        home = opc_resolver.load_company(cid).home_abs
+        home = opc_resolver.load_company(cid, root).home_abs
     except Exception:
         return []
     return opc_model.employee_skills(home, emp_dir, cid)
@@ -570,8 +728,42 @@ def merged_mcp_config(plan: dict, emp_dir: str, run_id: str) -> str:
     return str(out)
 
 
-def _new_run_id(eid: str) -> str:
+def _new_run_id(eid: str, emp_dir: str | None = None) -> str:
+    """新运行号；顺手清理该员工过期的运行记录（新活来时清旧账，不需要额外定时任务）。"""
+    if emp_dir:
+        try:
+            prune_runs(emp_dir)
+        except Exception:
+            pass
     return f"{time.strftime('%Y%m%d-%H%M%S')}-{eid}-{secrets.token_hex(2)}"
+
+
+RUNS_KEEP_DAYS, RUNS_KEEP_MIN = 30, 20
+_LIVE_RUN = ("running", "queued", "assigned", "busy")
+
+
+def prune_runs(emp_dir: str, keep_days: float | None = None, keep_min: int = RUNS_KEEP_MIN,
+               now: float | None = None) -> list[str]:
+    """删除过期运行记录：超过 keep_days（opc.toml [agent_runtime].runs_keep_days，默认 30）且已结束的；
+    每人至少保留最近 keep_min 条；进行中的不动。项目进展另存 progress.json，不受影响。返回删掉的 run_id。"""
+    if keep_days is None:
+        try:
+            keep_days = float(org_config().get("runs_keep_days", RUNS_KEEP_DAYS))
+        except Exception:
+            keep_days = RUNS_KEEP_DAYS
+    if keep_days <= 0:
+        return []
+    d = _rt_dir(emp_dir) / "runs"
+    files = sorted(d.glob("*.json"), reverse=True) if d.is_dir() else []
+    cutoff, gone = (now or time.time()) - keep_days * 86400, []
+    for p in files[keep_min:]:
+        rec = _read_json(p, None)
+        if isinstance(rec, dict) and rec.get("status") in _LIVE_RUN:
+            continue
+        if p.stat().st_mtime < cutoff:
+            p.unlink(missing_ok=True)
+            gone.append(p.stem)
+    return gone
 
 
 def _run_path(emp_dir: str, run_id: str) -> Path:
@@ -602,7 +794,8 @@ def execute(plan: dict, run_id: str, wait_lock: float = 5.0) -> dict:
                     record["chain_error"] = str(exc)
             system, prompt = build_prompts(run_id, emp, profile, plan["text"], plan["project"],
                                            plan["project_reason"], plan["ticket_dir"], chain,
-                                           caps=plan.get("capabilities"), missing_cmds=plan.get("missing_cmds"))
+                                           caps=plan.get("capabilities"), missing_cmds=plan.get("missing_cmds"),
+                                           team=plan.get("team"))
             session_id = get_session(emp["dir"], plan["project_key"], plat["name"]) if plan["project"] else None
             outcome = _launch(plat, emp, profile, plan, run_id, prompt, system, session_id)
             if session_id and outcome["exit_code"] != 0 and not outcome.get("timed_out"):
@@ -647,7 +840,8 @@ def _first_line(text: str) -> str:
 
 def _launch(plat, emp, profile, plan, run_id, prompt, system, session_id) -> dict:
     last_msg = str(_rt_dir(emp["dir"]) / "runs" / f"{run_id}.last.txt")
-    runtime = {**profile["runtime"], "allowed_tools": plan.get("allowed_tools", profile["runtime"].get("allowed_tools"))}
+    runtime = {**profile["runtime"], "allowed_tools": plan.get("allowed_tools", profile["runtime"].get("allowed_tools")),
+               "disallowed_tools": plan.get("denied_tools", profile["runtime"].get("disallowed_tools"))}
     argv = build_argv(plat, prompt=prompt, system_prompt=system, session_id=session_id,
                       runtime=runtime, add_dirs=plan["add_dirs"],
                       mcp_config=merged_mcp_config(plan, emp["dir"], run_id), last_message_file=last_msg)
@@ -682,7 +876,7 @@ def _notify_done(org: dict, record: dict) -> None:
 
 def detach(plan: dict) -> str:
     """后台受理：先落「queued」记录，再拉起脱离当前会话的 worker 进程（三平台）。"""
-    run_id = _new_run_id(plan["eid"])
+    run_id = _new_run_id(plan["eid"], plan["emp_dir"])
     rec_path = _run_path(plan["emp_dir"], run_id)
     _write_json(rec_path, {**{k: plan.get(k) for k in ("cid", "eid", "role", "text", "ticket", "platform",
                                                        "project_key", "project_reason")},
@@ -716,7 +910,8 @@ def build_brief(plan: dict, run_id: str) -> str:
         chain = []
     system, prompt = build_prompts(run_id, emp, profile, plan["text"], plan["project"], plan["project_reason"],
                                    plan["ticket_dir"], [], where="以子代理身份接手（工位见下）",
-                                   caps=plan.get("capabilities"), missing_cmds=plan.get("missing_cmds"))
+                                   caps=plan.get("capabilities"), missing_cmds=plan.get("missing_cmds"),
+                                           team=plan.get("team"))
     allowed = plan.get("allowed_tools", profile["runtime"].get("allowed_tools")) or []
     tools = "、".join(allowed) or "只读（Read/Grep/Glob）"
     lines = [f"# 员工工牌 · {emp['eid']} {emp['role']} · run {run_id}",
@@ -740,7 +935,7 @@ def build_brief(plan: dict, run_id: str) -> str:
 
 
 def assign_subagent(plan: dict) -> tuple[str, str]:
-    run_id = _new_run_id(plan["eid"])
+    run_id = _new_run_id(plan["eid"], plan["emp_dir"])
     _write_json(_run_path(plan["emp_dir"], run_id), {
         **{k: plan.get(k) for k in ("cid", "eid", "role", "text", "ticket", "project_key", "project_reason")},
         "run_id": run_id, "mode": "subagent", "status": "assigned",
@@ -758,12 +953,25 @@ def find_run(cid: str, run_id: str) -> tuple[dict, Path, dict] | None:
     return None
 
 
-def submit_report(cid: str, run_id: str, text: str) -> dict:
-    """收员工回报：解析回报块、落运行记录、记项目进展（下次同项目自动带上）。"""
-    hit = find_run(cid, run_id)
-    if not hit:
-        raise ValueError(f"没有运行记录 {run_id}")
-    rec, path, emp = hit
+def submit_report(cid: str, run_id: str | None, text: str, employee: str | None = None,
+                  project: str | None = None) -> dict:
+    """收员工回报：解析回报块、落运行记录、记项目进展（下次同项目自动带上）。
+    没有 run_id = 用户直接找员工单聊：按员工建一条 direct 记录，进展与派活共用一本账。"""
+    if run_id:
+        hit = find_run(cid, run_id)
+        if not hit:
+            raise ValueError(f"没有运行记录 {run_id}")
+        rec, path, emp = hit
+    else:
+        if not employee:
+            raise ValueError("单聊记进展需要员工（在员工工位开的会话会自动带上）")
+        emp = match_employee(list_employees(cid), employee)
+        if emp is None:
+            raise ValueError(f"花名册里没有「{employee}」")
+        run_id = _new_run_id(emp["eid"], emp["dir"])
+        path = _run_path(emp["dir"], run_id)
+        rec = {"cid": cid, "eid": emp["eid"], "role": emp["role"], "run_id": run_id, "mode": "direct",
+               "text": "（用户直接单聊）", "project": project}
     report = parse_report(text)
     if not report:                      # 子代理没按格式回报：整段当结论收下，不丢信息
         report = {"status": "unreported", "summary": _first_line(text), "deliverables": [], "questions": []}
@@ -772,10 +980,42 @@ def submit_report(cid: str, run_id: str, text: str) -> dict:
     opc_model.atomic_write(str(path.with_suffix(".md")), text or "")
     rec.update(status=report["status"], report=report, project=project, summary=report.get("summary") or "",
                finished_at=time.strftime("%Y-%m-%dT%H:%M:%S"), result_file=str(path.with_suffix(".md")))
-    _write_json(path, rec)
     if project:
         save_progress(emp["dir"], project, rec)
+    try:
+        wid = log_small_job(emp, rec)
+        if wid:
+            rec["worklog"] = wid
+    except Exception as exc:              # 记账失败不丢回报：写进记录，巡检/看板会发现
+        rec["worklog_error"] = str(exc)
+    _write_json(path, rec)
     return rec
+
+
+_WL_STATUS = {"done": "已完成", "need_input": "进行中", "blocked": "进行中"}
+
+
+def log_small_job(emp: dict, rec: dict) -> str:
+    """任务分级 L1（直聊/派活小活、无工单、产出了文件）：机器替员工写 worklog 一行 -> wid。
+    L0（没产出文件）不记账；L2（有工单）由员工按 worklog-discipline 全套记，机器不插手防重复。"""
+    report = rec.get("report") or {}
+    dels = [str(d).strip() for d in report.get("deliverables") or [] if str(d).strip()]
+    if rec.get("ticket") or not dels:
+        return ""
+    import opc_session
+    deliverable = ""
+    for d in dels:
+        cand = d.split("（")[0].split(" ")[0].strip("`")
+        p = Path(cand) if os.path.isabs(cand) else Path(emp["dir"]) / cand
+        if cand and p.exists():
+            deliverable = os.path.relpath(p, emp["dir"]).replace(os.sep, "/")
+            break
+    proj = next((p for p in emp["profile"]["projects"] if p["id"] == rec.get("project")), None)
+    title = (report.get("summary") or rec.get("summary") or rec.get("text") or "直聊小活").strip()
+    return opc_session.append_worklog(emp["dir"], {
+        "title": _first_line(title)[:80], "status": _WL_STATUS.get(report.get("status"), "进行中"),
+        "type": "直聊", "project": (proj or {}).get("opc_project") or "", "deliverable": deliverable,
+        "note": ("交付：" + "；".join(dels[:3]))[:200] if not deliverable or len(dels) > 1 else ""})
 
 
 def _worker(rec_path: str) -> int:
@@ -890,6 +1130,60 @@ def selftest() -> int:
     check("找人：无匹配 → 交人定", find_employee(emps, "写一首诗")[0] is None)
     check("找人：弱信号不自动派", find_employee(emps, "看看系统怎么样")[0] is None)
 
+    closed = {**oa, "status": "closed"}
+    check("项目生命周期：已结项不按别名自动路由、点名仍可查",
+          resolve_project({"projects": [closed]}, "OA 看下")[0] is None
+          and resolve_project({"projects": [closed]}, "x", "oa")[0] is closed
+          and score_employee({"role": "", "note": "", "profile": {"projects": [closed]}}, "OA 勾股")[0] == 0)
+    teams = {"T001": {"name": "AI开发团队", "lead": "E0012", "members": []},
+             "T002": {"name": "内容创作团队", "lead": "", "members": []}}
+    check("团队：@ID / @团队名部分匹配 / 无点名", find_team(teams, "@T001 做个页面") == "T001"
+          and find_team(teams, "@内容创作 写稿") == "T002" and find_team(teams, "写一首诗") is None)
+    try:
+        find_team(teams, "x", "T009")
+        bad_team = False
+    except ValueError as exc:
+        bad_team = "T001 AI开发团队" in str(exc)
+    check("团队：点名不存在的团队报出可选项", bad_team)
+    check("团队：限定成员池只在池内找人",
+          find_employee(emps, "Mailcow 邮件收不到了", pool=[emps[2]])[0] is None)
+
+    with tempfile.TemporaryDirectory(prefix="opc_prune_") as tmp:    # 运行记录保留：过期且已结束的才清，每人至少留 N 条
+        runs = Path(tmp) / RUNTIME_DIRNAME / "runs"
+        runs.mkdir(parents=True)
+        for i in range(26):
+            f = runs / f"2026{i:02d}-E1.json"
+            f.write_text(json.dumps({"run_id": f.stem, "status": "running" if i == 0 else "done"}), encoding="utf-8")
+            os.utime(f, (1_000_000, 1_000_000))
+        gone = prune_runs(tmp, keep_days=30, keep_min=20, now=1_000_000 + 40 * 86400)
+        check("运行记录：过期已结束的清掉、最近 N 条与进行中的保留",
+              len(gone) == 5 and (runs / "202600-E1.json").is_file() and len(list(runs.glob("*.json"))) == 21)
+        check("运行记录：没过期不清", prune_runs(tmp, keep_days=30, keep_min=0, now=1_000_000 + 86400) == [])
+    with tempfile.TemporaryDirectory(prefix="opc_direct_") as tmp:   # 单聊记进展：不带 run_id，与派活共用一本账
+        real = globals()["list_employees"]
+        globals()["list_employees"] = lambda cid, root=None: [
+            {"eid": "E0012", "role": "OA与邮件系统专员", "dir": tmp, "profile": prof}]
+        try:
+            rec = submit_report("C9", None, "<<<OPC-REPORT\nstatus: done\nproject: oa\nsummary: 补了 OA 导航\nOPC-REPORT>>>",
+                                employee="OA与邮件")
+        finally:
+            globals()["list_employees"] = real
+        check("单聊收工：建 direct 记录 + 记项目进展（下次派活接得上）",
+              rec["mode"] == "direct" and rec["project"] == "oa" and last_progress(tmp, "oa").get("summary") == "补了 OA 导航")
+        check("任务分级 L0：没产出文件不记 worklog", "worklog" not in rec and not (Path(tmp) / "workspace" / "worklog.md").exists())
+        (Path(tmp) / "导航.md").write_text("x", encoding="utf-8")
+        globals()["list_employees"] = lambda cid, root=None: [
+            {"eid": "E0012", "role": "OA与邮件系统专员", "dir": tmp, "profile": prof}]
+        try:
+            rec2 = submit_report("C9", None, "<<<OPC-REPORT\nstatus: done\nproject: oa\nsummary: 写好 OA 导航\n"
+                                 "deliverables:\n- 导航.md\nOPC-REPORT>>>", employee="E0012")
+        finally:
+            globals()["list_employees"] = real
+        wl = (Path(tmp) / "workspace" / "worklog.md").read_text(encoding="utf-8")
+        check("任务分级 L1：产出文件 → 机器记 worklog 一行（已完成、挂交付物）",
+              rec2.get("worklog", "").startswith("W-") and "status: 已完成" in wl and "deliverable: 导航.md" in wl
+              and "type: 直聊" in wl)
+
     plat = {"name": "fake", "command": ["x", "-p", "{prompt}", "{options}"],
             "resume_command": ["x", "-p", "{prompt}", "--resume", "{session_id}", "{options}"],
             "options": {"add_dir": ["--add-dir", "{value}"], "allowed_tool": ["--allowedTools", "{value}"],
@@ -967,17 +1261,35 @@ def selftest() -> int:
         (co / "E0002").mkdir()
         skill(".", "pm-flow", "always: true\n")
         skill(".", "shared", "summary: 公司版\n")
+        skill(".", "tips", "summary: 公司方法\nkind: method\n")
+        skill(".", "tips2", "summary: 公司方法2\nkind: method\n")
+        skill(".", "old-way", "status: deprecated\nreplaced_by: new-way\n")
+        skill(".", "gone", "status: archived\n")
+        skill("T001-开发", "team-draft", "status: draft\n")
+        skill(".", "no-shell", 'denies: ["Bash(rm:*)"]\n')
         d = skill("T001-开发", "dingtalk", 'grants: ["Bash(dws:*)"]\nrequires: [opc-no-such-cmd]\nmcp: mcp.json\n')
         (d / "mcp.json").write_text('{"mcpServers": {"pm": {"command": "pm"}}}', encoding="utf-8")
         skill("E0001", "shared", "summary: 本人版\n")
-        caps = opc_model.employee_skills(co, co / "E0001", "C009")
+        skill("E0001", "tips", "summary: 本人方法\nderived_from: opc://company:C009/skill/tips@1.0\n")
+        skill("E0001", "tips2", "summary: 本人方法2\n")
+        caps, conflicts = opc_model.resolve_employee_skills(co, co / "E0001", "C009")
         by = {c["name"]: c for c in caps}
-        check("能力包：本人 + 所在团队 + 公司三层都拿到", set(by) == {"pm-flow", "shared", "dingtalk"})
-        check("能力包：同名近层覆盖远层（本人版胜出）", by["shared"]["summary"] == "本人版" and by["shared"]["level"] == "本人")
+        check("能力包：本人 + 所在团队 + 公司三层都拿到",
+              {"pm-flow", "shared", "dingtalk", "tips", "no-shell"} <= set(by))
+        check("冲突：上层规矩同名 → 上层生效、下层被拦并报冲突",
+              by["shared"]["summary"] == "公司版" and any(c["name"] == "shared" and c["type"] == "blocked" for c in conflicts))
+        check("冲突：方法类同名 → 近层生效；写了 derived_from 不报",
+              by["tips"]["summary"] == "本人方法" and not any(c["name"] == "tips" for c in conflicts))
+        check("冲突：方法类覆盖没写 derived_from → 报 undeclared",
+              by["tips2"]["summary"] == "本人方法2" and any(c["name"] == "tips2" and c["type"] == "undeclared" for c in conflicts))
+        check("生命周期：归档不加载、上层草稿不下发、弃用照常加载并带替代品",
+              "gone" not in by and "team-draft" not in by and by["old-way"]["replaced_by"] == "new-way")
+        lines_dep = "\n".join(capability_lines(caps, []))
+        check("禁止优先 + 弃用提醒写进任务说明", "Bash(rm:*)" in lines_dep and "改用 new-way" in lines_dep)
         check("能力包：团队级用团队 opc:// 引用",
               by["dingtalk"]["ref"] == "opc://company:C009/team/T001/skills/dingtalk/SKILL.md")
         check("能力包：不在团队的员工拿不到团队能力",
-              {c["name"] for c in opc_model.employee_skills(co, co / "E0002", "C009")} == {"pm-flow", "shared"})
+              "dingtalk" not in {c["name"] for c in opc_model.employee_skills(co, co / "E0002", "C009")})
         lines = "\n".join(capability_lines(caps, ["opc-no-such-cmd"]))
         check("能力包：必守规矩/工具来源/缺失依赖写进任务说明",
               "【必守规矩】" in lines and "pm-flow" in lines and "Bash(dws:*)（来自 dingtalk·团队 T001" in lines
@@ -1041,7 +1353,7 @@ def main(argv=None) -> int:
         print(f"[ask] 已受理：{run_id}（后台运行，完成后系统通知）")
         print(f"  查看：python opc_ask.py --company {a.company} --status {run_id}")
         return EXIT_OK
-    run_id = _new_run_id(plan["eid"])
+    run_id = _new_run_id(plan["eid"], plan["emp_dir"])
     print(f"[ask] {plan['eid']} 开工：{run_id}（前台等待，最长 {plan['timeout_minutes']:g} 分钟）", flush=True)
     rec = execute(plan, run_id)
     print(format_record(rec, full=True))

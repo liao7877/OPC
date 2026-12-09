@@ -7,8 +7,8 @@
 - 用户说"把 XX 规章制度落实一下" → 按 `dispatch-sop` 的「规章制度落实 SOP」执行：
   1. 到本目录定位规章文件（格式多样，自行解析）
   2. **按条款判定范围**（公司 / 团队 / 个体，一份混合规章可逐条拆分分别落实）
-  3. 出改动清单 → 用户确认 → 备份 `.bak` → 执行改动（AGENTS.md / team.md / skills / INDEX.md）
-  4. 落实后在被改的 team.md / 员工 AGENTS.md 留「适用规章」引用行（只引用不复制）：`适用规章：../../companies/<本司ID>/公司规章制度/XX.md`
+  3. 出改动清单 → 用户确认 → 备份 `.bak` → 执行改动（persona.md / team.md / 能力包 rules.md 与 skills；AGENTS.md、INDEX.md 是生成物，改完跑 `python opc.py build` 与 `python opc.py index`）
+  4. 落实后在被改的 team.md / 员工 persona.md 留「适用规章」引用行（只引用不复制）：`适用规章：../../companies/<本司ID>/公司规章制度/XX.md`
   5. 汇报改动与回滚方式
 
 ## 组织建议
