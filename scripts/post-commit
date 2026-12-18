@@ -11,6 +11,10 @@ if [ -z "$PY" ]; then
     PY=$(command -v python3 || command -v python || command -v py) || exit 1
 fi
 PY=$("$PY" "$root/opc_runtime.py" 2>/dev/null) || exit 1
+PUBLISH_PY="$PY"
+if [ -x "$root/_AI工作区/发布构建/venv/bin/python" ]; then
+    PUBLISH_PY="$root/_AI工作区/发布构建/venv/bin/python"
+fi
 
 private_remote=$("$PY" - "$root" <<'PYCODE'
 import sys
@@ -45,7 +49,7 @@ run_sync() {
         return 1
     fi
     printf '[opc-sync] private sync OK; publishing sanitized public history…\n'
-    if ! OPC_PYTHON="$PY" "$root/scripts/opc-publish.sh" --push; then
+    if ! OPC_PYTHON="$PUBLISH_PY" "$root/scripts/opc-publish.sh" --push; then
         printf '[opc-sync] public sync FAILED; private sync succeeded\n' >&2
         return 1
     fi
