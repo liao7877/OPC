@@ -37,20 +37,21 @@ fi
 log="$root/.opc-sync/auto-sync.log"
 tmp=$(mktemp "${TMPDIR:-/tmp}/opc-auto-sync.XXXXXX") || exit 1
 trap 'rm -f "$tmp"; rmdir "$lock" 2>/dev/null || true' EXIT HUP INT TERM
-{
+run_sync() {
     printf '[%s] commit %s: private=%s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$(git -C "$root" rev-parse --short HEAD)" "$private_remote"
     printf '[opc-sync] pushing full history to private remote…\n'
     if ! git -C "$root" push "$private_remote" HEAD:main; then
         printf '[opc-sync] private sync FAILED; public sync not attempted\n' >&2
-        exit 1
+        return 1
     fi
     printf '[opc-sync] private sync OK; publishing sanitized public history…\n'
     if ! OPC_PYTHON="$PY" "$root/scripts/opc-publish.sh" --push; then
         printf '[opc-sync] public sync FAILED; private sync succeeded\n' >&2
-        exit 1
+        return 1
     fi
     printf '[opc-sync] split sync complete\n'
-} >"$tmp" 2>&1
+}
+run_sync >"$tmp" 2>&1
 status=$?
 cat "$tmp"
 cat "$tmp" >>"$log"
