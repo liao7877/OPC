@@ -5,7 +5,7 @@
 > 本文件内容 2026-12-09 自根 AGENTS.md 拆出，条款原样保留，未删减。
 
 ## 启动门禁（init）
-- 在 OPC 根跑 `python opc_resolver.py --doctor`（Windows 用 `python`，macOS/Linux 用 `python3`）：**全绿（输出「初始化自检通过」）才允许开工**。doctor **自带自愈**：缺锚/缺技能披露链接/缺钩子/缺看板数据会在检查前自动补齐（打印 `[fix]` 行）——新 clone 后跑一次 doctor 即完成自举。
+- OPC 要求 Python 3.11 或更高版本；在 OPC 根可先跑 `python3 opc_runtime.py` 查看实际解释器。随后运行 `python opc_resolver.py --doctor`（Windows 用 `python`，macOS/Linux 用 `python3`）：**全绿（输出「初始化自检通过」）才允许开工**。入口脚本从旧版 Python 启动时会自动寻找受支持版本。doctor **自带自愈**：缺锚/缺技能披露链接/缺钩子/缺看板数据会在检查前自动补齐（打印 `[fix]` 行）——新 clone 后跑一次 doctor 即完成自举。
 - 仍不绿时跑 `python opc_resolver.py --bootstrap`（一键自举：链接+钩子+看板数据+技能索引+**OPC 服务自启项**），再跑 doctor 终检；人工补齐仅用于 bootstrap 也修不了的场景（如权限）。
 - 这相当于函数 `init()`：命名空间符号化 + 稳定锚物理入口 + 提交门禁是系统正常跑的硬前置，未达标不许进入业务。
 - 改名公司目录后，重跑 `python opc_resolver.py --ensure-links`（或 scripts/link-company.{ps1,sh}）即可自动重指向，无需改任何其他文件。

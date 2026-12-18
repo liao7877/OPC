@@ -1495,7 +1495,7 @@ def _kb_entry_age(path):
 # ---------------------------------------------------------------------------
 
 WORKSTATION_SKELETON = frozenset({"AGENTS.md", "CLAUDE.md", "workflow.md", "employee.toml", "README.md",
-                                  "mydesk.html", "mydesk-data.js", "knowledge", "memory", "skills",
+                                  "persona.md", "mydesk.html", "mydesk-data.js", "knowledge", "memory", "skills",
                                   "workspace", "_AI工作区"})
 NAV_FILE_RE = re.compile(r"^(readme|index)(\.\w+)?$|导航", re.I)
 NAV_MIN_ENTRIES = 3      # 资料少于这个数不强求导航
@@ -1503,7 +1503,7 @@ NAV_MIN_ENTRIES = 3      # 资料少于这个数不强求导航
 
 def workspace_audit(company_dir):
     """员工工位与其项目资料目录的整洁度 -> [{eid, ref, msg}]。
-    ① 工位根目录只放骨架（WORKSTATION_SKELETON + 隐藏目录），其余是乱放的文件；
+    ① 工位根目录只放骨架（WORKSTATION_SKELETON + 隐藏目录），其中包括人设源文件 persona.md，其余是乱放的文件；
     ② employee.toml 登记的项目资料目录有内容却没有导航文件（README / INDEX / *导航*）。
     总管工位（xx0000）是公司公共区管理者，结构另有约定，不查。"""
     import opc_resolver
@@ -2007,6 +2007,7 @@ def selftest():
             for d_ in (e1 / "skills", e1 / "src", e0):
                 d_.mkdir(parents=True)
             (e1 / "AGENTS.md").write_text("x", encoding="utf-8")
+            (e1 / "persona.md").write_text("x", encoding="utf-8")
             (e1 / "方案草稿.docx").write_text("x", encoding="utf-8")
             (e0 / "roster.md").write_text("x", encoding="utf-8")
             for n_ in ("a.md", "b.md", "c.md"):
@@ -2015,7 +2016,8 @@ def selftest():
             got = workspace_audit(ws)
             check("工位整洁：乱放文件被发现、总管工位不查、骨架不误报",
                   len([g for g in got if g["ref"] == "E0007:root"]) == 1 and "方案草稿.docx" in got[0]["msg"]
-                  and "AGENTS.md" not in got[0]["msg"] and not any(g["eid"] == "E0000" for g in got))
+                  and "AGENTS.md" not in got[0]["msg"] and "persona.md" not in got[0]["msg"]
+                  and not any(g["eid"] == "E0000" for g in got))
             check("工位整洁：项目资料缺导航（同一目录只报一次）",
                   len([g for g in got if ":nav:" in g["ref"]]) == 1)
             (e1 / "src" / "README.md").write_text("x", encoding="utf-8")

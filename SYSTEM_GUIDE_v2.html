@@ -1,0 +1,474 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPC 系统指南 · OPC 如何把一次对话变成可交接的工作</title><style>*{box-sizing:border-box}html{scroll-padding-top:78px}body{margin:0;color:#182d37;background:#faf9f4;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}body,button,input{font-family:inherit}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}a{color:#086760;text-underline-offset:4px}button,summary{cursor:pointer}button,input{font-size:14px}button{background:white;border:1px solid #bdcec8;border-radius:5px;padding:8px 12px;color:#185b56}button:hover,button[aria-pressed=true]{background:#075b54;color:white}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d48329}header{position:sticky;top:0;z-index:10;background:#15333b;color:#fff}header>div,.layout{max-width:1240px;margin:auto;padding:0 34px;display:flex;align-items:center;gap:25px}header>div{height:62px}header a{color:white;text-decoration:none;font-size:14px}header a:first-child{font:bold 21px/1.2 Helvetica,Arial,sans-serif;letter-spacing:2px;margin-right:auto}header b{font-weight:500;color:#f5ca87;border-bottom:2px solid;padding-bottom:4px;font-size:14px}header button{color:white;background:transparent;border-color:#5d797c;padding:5px 9px}progress{position:absolute;bottom:-2px;height:3px;width:100%;border:none;appearance:none;background:transparent}progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:#d39948}.layout{display:grid;grid-template-columns:226px minmax(0,1fr);align-items:start;gap:clamp(32px,5vw,75px)}aside{position:sticky;top:78px;max-height:calc(100vh - 90px);overflow:auto;padding:12px 4px 24px}aside strong,.eyebrow,.source,figcaption,footer,small{font-size:13px;color:#51686a}aside input{width:100%;border:1px solid #b9c9c4;background:#fff;padding:11px;margin:9px 0;border-radius:4px}nav a{display:flex;gap:11px;align-items:baseline;padding:5px 7px;color:#364e52;text-decoration:none;font-size:14px;line-height:1.7;border-left:2px solid transparent}nav i{font:12px monospace;color:#687e7d}nav a.active,nav a:hover{border-color:#08766a;background:#e1efe8;color:#065b52}main{min-width:0;max-width:890px;padding-bottom:80px}.cover{padding:58px 0 24px}.eyebrow{font-weight:700;letter-spacing:2px;color:#087066}h1,h2,h3{line-height:1.36;letter-spacing:-.03em;margin:0}h1{font-size:clamp(32px,4vw,51px);margin:13px 0 18px}h2{font-size:clamp(24px,2.55vw,32px);margin:9px 0 14px}h3{font-size:20px;margin:28px 0 10px}p{margin:10px 0}p.intro{font-size:18px;line-height:1.8;color:#324e54}.cover .intro{max-width:760px}.routes{display:flex;gap:12px 22px;flex-wrap:wrap;font-size:14px;margin-top:21px}.routes a{font-weight:600}.routes a:after{content:' ↗'}section{padding:39px 0 43px;border-top:1px solid #b3c6c1}h2 a{color:inherit;text-decoration:none}figure{margin:24px 0;background:white;border:1px solid #d1ded8;border-radius:8px;overflow:hidden}figcaption{border-top:1px solid #e1e6df;padding:11px 17px}figure svg{display:block;width:100%;height:auto}figure svg text{font-family:inherit}figure.dark{background:#173c43;border:none}figure.dark figcaption{color:#d0e5df;border-color:#365961}.scroll{overflow:auto}figure svg{min-width:645px}.flow{display:flex;padding:23px 16px;align-items:stretch;gap:20px}.flow div{position:relative;background:#e3f1e9;flex:1;text-align:center;padding:15px 6px;border-radius:4px;color:#075950;font-weight:650;line-height:1.55}.flow div:last-child{background:#fff0d9;color:#814517}.flow div+div:before{position:absolute;left:-19px;top:calc(50% - 13px);content:'→';color:#4e7978}.flow span{display:block;color:#405755;font-weight:400;font-size:13px;margin-top:6px}.call{background:#e5f1eb;border-left:4px solid #188177;margin:20px 0;padding:13px 19px}.warn{background:#fbedd9;border-color:#c5822b}.call strong{display:block;color:#12605c}.warn strong{color:#8f4d1b}.source{margin-top:23px;border-top:1px dotted #bdcfc9;padding-top:10px}.source b{color:#07665f}code,pre{font: .9em/1.65 ui-monospace,Consolas,monospace}code{color:#165f64;background:#e5eeea;border-radius:3px;padding:2px 4px;overflow-wrap:anywhere}pre{padding:17px 19px;white-space:pre-wrap;overflow-wrap:anywhere;background:#16363f;color:#f5f8ec;border-radius:6px;tab-size:2}table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.72;margin:18px 0;table-layout:auto;background:#fff}th,td{padding:11px 13px;border-bottom:1px solid #dbe4de;text-align:left;vertical-align:top}th{color:#fff;background:#254951;font-weight:500}td:first-child{font-weight:600;color:#165956;min-width:104px}tr:nth-child(even){background:#f0f4ee}details{margin:16px 0;border:1px solid #ccd9d4;padding:0 17px;background:#fff;border-radius:5px}details[open]{padding-bottom:12px}summary{color:#10625e;font-weight:650;padding:11px 0}ul,ol{padding-left:1.4em}li{margin:8px 0}blockquote{margin:15px 0;padding:15px 20px;background:#fff;border-left:3px solid #a66a26}blockquote button{display:block;margin:10px 0 0;font-size:13px;padding:4px 9px}.switch{padding:19px 19px 4px;display:flex;gap:7px;flex-wrap:wrap}.scene{padding:12px 19px 20px}.scene h3{margin:9px 0 10px}.scene dl{margin:0}.scene dl div{display:grid;grid-template-columns:154px minmax(0,1fr);column-gap:16px;padding:10px 0;border-top:1px solid #dee8e3}.scene dt{font-weight:650;color:#12605a}.scene dd{margin:0}.scene dl div:last-child{color:#8a4e17}.scene dl div:last-child dt{color:inherit}.scene p{margin-bottom:2px}.scene b{color:#106760}footer{padding:23px 0;border-top:1px solid #b4c5bf}#menu{display:none}[hidden]{display:none!important}.hint{font-size:13px;line-height:1.6;color:#506762}.jump{float:right;text-decoration:none;font-size:14px}#empty{font-size:14px;color:#914400}.hit{background:#ffdfa2} @media(max-width:900px){header>div,.layout{padding:0 20px;gap:14px}.layout{display:block}main{margin:auto}aside{display:none;position:fixed;z-index:8;top:61px;left:0;width:min(96%,365px);background:#faf9f4;box-shadow:0 12px 30px #102e3633;padding:15px 20px;max-height:calc(100dvh - 62px)}aside.open{display:block}#menu{display:block}.cover{padding:33px 0 20px}}@media(max-width:600px){header>div,.layout{padding:0 15px;gap:13px}header a,header b{font-size:13px}header>div{height:56px}header a:first-child{font-size:18px}header .print{display:none}body{font-size:15.5px}p.intro{font-size:16px}section{padding:28px 0}h3{font-size:18px}.flow{flex-direction:column;padding:15px;gap:19px}.flow div{padding:9px}.flow span{margin-top:1px}.flow div+div:before{content:'↓';left:calc(50% - 8px);top:-22px}.scene dl div{grid-template-columns:1fr;gap:3px}.scene,.switch{padding:13px}.switch{padding-bottom:0}.switch button{font-size:13px;padding:7px 8px}table,tbody,tr,td{display:block}tr{padding:8px 12px;border-top:1px solid #c7d6d0}td{padding:5px 0;border:0}td:not(:first-child):before{content:attr(data-col)'　';font-size:12px;color:#536c69;font-weight:600}td:first-child{font-size:16px}thead{display:none}figcaption{padding:10px 12px}.scroll:before{content:'左右滑动查看全图 →';display:block;font-size:12px;color:#5f7574;padding:8px 13px 0}.dark .scroll:before{color:#bddbd4}.eyebrow{font-size:12px}.routes{gap:7px 15px}pre{padding:13px}}@media print{body{background:white;font-size:10.4pt}header,aside,.switch,button,.jump,.routes,.scroll:before{display:none!important}.layout{display:block;padding:0}main{max-width:none}.cover,section{padding:15px 0}h2,h3,summary{break-after:avoid}figure:not(.demo),tr,pre,blockquote,.call,.scene{break-inside:avoid}.scene[hidden]{display:block!important}.scroll{overflow:visible}figure svg{min-width:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}table{font-size:9pt}details{border:none;padding:0}a{text-decoration:none;color:inherit}}</style><noscript><style>aside{display:block;position:static;max-height:none}.switch,header button,aside input{display:none}</style></noscript></head><body id="top"><header><div><a href="#top">OPC</a><b>系统指南</b><a href="USER_GUIDE_v2.html">用户手册</a><button id="menu" aria-expanded="false">目录</button><button class="print" onclick="print()">打印</button></div><progress value="0" max="1" aria-label="阅读进度"></progress></header><div class="layout">
+<aside><strong>本册目录　/　20 章</strong><input type="search" placeholder="输入关键词筛选章节" aria-label="筛选章节">
+<nav><a href="#overview"><i>01</i>全貌与边界</a><a href="#objects"><i>02</i>组织、目录与事实</a><a href="#address"><i>03</i>命名空间与改名</a><a href="#boot"><i>04</i>自举、平台和规范链</a><a href="#routing"><i>05</i>派工与项目路由</a><a href="#run"><i>06</i>工牌、执行与回报</a><a href="#skills"><i>07</i>制度、技能与插件</a><a href="#tasks"><i>08</i>工单、依赖和交接</a><a href="#walk"><i>09</i>案例：认领到验收</a><a href="#affair"><i>10</i>常设事务与归档</a><a href="#concurrency"><i>11</i>并发、写锁与恢复</a><a href="#knowledge"><i>12</i>知识、记忆和复用</a><a href="#views"><i>13</i>四种看板与批次</a><a href="#service"><i>14</i>服务、诊断和平台差异</a><a href="#patrol"><i>15</i>巡检的 21 个问题</a><a href="#sync"><i>16</i>外部协作与冲突</a><a href="#grow"><i>17</i>新公司与员工迁移</a><a href="#privacy"><i>18</i>隐私、发布和恢复</a><a href="#design"><i>19</i>设计取舍与实践教训</a><a href="#map"><i>20</i>原则、决策与命令索引</a></nav>
+<p id="empty" hidden>未找到对应章节。试试“工单”或“验收”。</p></aside><main><div class="cover"><div class="eyebrow">OPC　 /　 系统指南　 ·　 第 2 版</div>
+<h1>OPC 如何把一次对话变成可交接的工作</h1>
+<p class="intro">从一项官网改版开始，看一条需求怎样找到人、分成工单、留下证据、接受验收，再成为下一次可以复用的方法。每章末尾都给出可核对的依据。</p><div class="routes"><a href="#overview">从全貌读起</a><a href="#tasks">跟一张工单</a><a href="#views">追查数据去向</a><a href="#design">看设计取舍</a><a href="#map">找原则与命令</a></div></div>
+<section id="overview"><div class="eyebrow">01　/　全貌与边界</div>
+<h2><a href="#overview">如果明天换一个会话，工作还在吗？</a></h2>
+<p class="intro">假设你请 AI 改官网。文案、页面和测试各在一段聊天里，三个人都说做完了。第二天换一台电脑，谁能告诉你测试的是哪版、谁同意上线、还有什么没做？</p>
+<figure class="dark"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图 1　从上排读到下排。员工把结果写进文件，服务生成看板，人根据证据作出下一次决定。" viewBox="0 0 820 262"><defs><marker id="arr262" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#b7dcd2"/></marker></defs><path d="M234 65H302" fill="none" stroke="#b7dcd2" stroke-width="2" marker-end="url(#arr262)"/><path d="M514 65H582" fill="none" stroke="#b7dcd2" stroke-width="2" marker-end="url(#arr262)"/><path d="M690 98V154" fill="none" stroke="#b7dcd2" stroke-width="2" marker-end="url(#arr262)"/><path d="M586 191H518" fill="none" stroke="#b7dcd2" stroke-width="2" marker-end="url(#arr262)"/><path d="M306 191H238" fill="none" stroke="#b7dcd2" stroke-width="2" marker-end="url(#arr262)"/><path d="M130 158V102" fill="none" stroke="#b7dcd2" stroke-width="2" marker-end="url(#arr262)"/><rect x="26" y="32" width="208" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="130.0" y="59" font-size="17" font-weight="650">用户</text><text x="130.0" y="81" font-size="14">目标与验收条件</text></g><rect x="306" y="32" width="208" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="410.0" y="59" font-size="17" font-weight="650">AI 员工</text><text x="410.0" y="81" font-size="14">按岗位执行</text></g><rect x="586" y="32" width="208" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="690.0" y="59" font-size="17" font-weight="650">业务文件</text><text x="690.0" y="81" font-size="14">工单、记录、成果</text></g><rect x="586" y="158" width="208" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="690.0" y="185" font-size="17" font-weight="650">本机服务</text><text x="690.0" y="207" font-size="14">校验、汇总、巡检</text></g><rect x="306" y="158" width="208" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="410.0" y="185" font-size="17" font-weight="650">看板与提醒</text><text x="410.0" y="207" font-size="14">结果、风险、待决事项</text></g><rect x="26" y="158" width="208" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="130.0" y="185" font-size="17" font-weight="650">用户或验收人</text><text x="130.0" y="207" font-size="14">通过、退回或调整</text></g><text x="410" y="132" fill="#b7dcd2" font-size="14" text-anchor="middle">结论回到原工单，下一次会话可以接着做</text></svg></div><figcaption>图 1　从上排读到下排。员工把结果写进文件，服务生成看板，人根据证据作出下一次决定。</figcaption></figure>
+<p>OPC（Organization for AI-Agent Companies）把交接需要的东西从聊天里拿出来：谁负责写在花名册和工单里，怎么做写在技能里，做到了哪一步写在工作记录里，结果和验收意见各有出处。就算旧对话打不开，也能沿工单找到依据。</p>
+<h3>先分清三种能力</h3>
+<table><thead>
+<tr><th>谁在工作</th><th>能做什么</th><th>靠它不能证明什么</th></tr></thead><tbody>
+<tr><td data-col="谁在工作">宿主与模型</td><td data-col="能做什么">你打开的 AI 工具提供思考、读写文件和调用工具的能力。一个“员工”是带岗位说明、资料和方法的工作环境。</td><td data-col="靠它不能证明什么">建一个员工目录不会产生一个常驻、随时接活的模型进程。</td></tr>
+<tr><td data-col="谁在工作">OPC 本机程序</td><td data-col="能做什么">Python 脚本解析身份、生成工牌、检查引用与账目。常驻服务把文件变化反映到看板并巡检。</td><td data-col="靠它不能证明什么">服务在跑，不代表员工在执行；检测到超期也不代表改过期限。</td></tr>
+<tr><td data-col="谁在工作">人和岗位制度</td><td data-col="能做什么">人决定目标、授权和验收；总管拆解协调，团队负责人安排协作，执行人留下证据。</td><td data-col="靠它不能证明什么">写在制度里的义务，不一定有程序强制执行。能打开一个文件不代表获准修改。</td></tr></tbody></table>
+<div class="call "><strong>判断是否适合你</strong>只问一个问题可以直接聊。要跨会话、由几个人配合、事后还得追问依据，OPC 的记录才值得维护。它面向本机文件协作，不替代多地强一致数据库、强制权限系统或无人值守的经营决策。</div>
+<p>下面始终用同一项离线改版说明。想先试做，请进<a href="USER_GUIDE_v2.html#try">零安装练习</a>；想先看结果，跳到<a href="#walk">测试单演示</a>。</p>
+<div class="source"><b>核对依据　</b><code>AGENTS.md</code> · <code>CONDUCT.md</code> · <code>PRINCIPLES.md</code> P1、P27–P29</div></section>
+
+<section id="objects"><div class="eyebrow">02　/　组织、目录与事实</div>
+<h2><a href="#objects">一个员工同时服务两个项目，文件放在哪？</a></h2>
+<p class="intro">公司把员工、团队和项目并排存放，用编号说明关系。调组只改归属，不用搬空一个项目，也不用给员工复制第二套记忆。</p>
+<pre>组织根　管理规则、机制代码、opc.toml 与公司母版
+  companies/C001/　→　实际公司目录（同一份内容）
+    company.md、workflow.md、公司规章制度　公司怎么运转
+    E…　员工工位：persona.md、employee.toml、workspace/、memory/
+    T…　团队：team.md、notices.md、workflow.md、skills/
+    P…　项目：project.md、项目原件、版本化成果、_AI工作区/
+    skills/、knowledge/　公司共享方法和知识
+    workbench/　tasks/ 工单、affairs/ 事务、台账和巡检记录
+    page-templates/　由生成器使用的页面模板</pre>
+<details><summary>先认五个常用词</summary>
+<table><thead>
+<tr><th>词</th><th>在这套系统里指什么</th></tr></thead><tbody>
+<tr><td data-col="词">宿主</td><td data-col="在这套系统里指什么">打开会话、提供模型和工具的程序。把任务交给宿主，不等于它已启动执行。</td></tr>
+<tr><td data-col="词">工牌</td><td data-col="在这套系统里指什么">发给执行者的一份说明：用哪个身份，在哪工作，要交什么。不是登录凭证。</td></tr>
+<tr><td data-col="词">钩子</td><td data-col="在这套系统里指什么">某个时刻触发的程序，例如员工打开会话时运行开工检查。</td></tr>
+<tr><td data-col="词">门禁</td><td data-col="在这套系统里指什么">必须满足的条件，例如提交前引用要能解析。钩子可以调用门禁；没有钩子仍需满足条件。</td></tr>
+<tr><td data-col="词">投影</td><td data-col="在这套系统里指什么">把源记录整理成便于查询的视图，例如从工单生成工单墙。改墙上的显示不能改变原单。</td></tr></tbody></table></details>
+<p>图中省略了名称后缀。C001 是公司；员工如 E0000（总管），团队如 T001，项目如 P0004。业务编号还包括工单 TSK 加五位数字、事务 AFF 加四位数字。跨公司必须带公司 ID，同名 E0000 并不是同一个人。</p>
+<table><thead>
+<tr><th>你在找什么</th><th>先查这里</th><th>常见误判</th></tr></thead><tbody>
+<tr><td data-col="你在找什么">谁在职、哪个团队、谁牵头</td><td data-col="先查这里">总管工位的花名册 <code>opc://company:C001/roster</code>；团队档案看 <code>team.md</code>，项目负责人看 <code>project.md</code>。</td><td data-col="常见误判">员工目录仍在，不等于还可派工。项目负责人、工单负责人、验收人是三个问题。</td></tr>
+<tr><td data-col="你在找什么">谁有权确认</td><td data-col="先查这里">本机私有 <code>members.toml</code> 区分 owner、approver、member；按公司选验收人，缺省找 owner。</td><td data-col="常见误判">这里是人类协作名单，不是员工表，也不是操作系统级权限控制。</td></tr>
+<tr><td data-col="你在找什么">这件事的约定</td><td data-col="先查这里">工单 <code>task.md</code> 记负责人、状态、时限、验收条件；<code>messages.md</code> 记沟通、决定和退回理由。</td><td data-col="常见误判">台账方便查号，看板方便看全局，不能用它们覆盖原单。</td></tr>
+<tr><td data-col="你在找什么">个人做过什么</td><td data-col="先查这里">工位 <code>workspace/worklog.md</code> 和归档，用 ticket 关联工单；会话卡另记谁在占用。</td><td data-col="常见误判">卡还开着不等于有进展；一条工作记录也不证明通过验收。</td></tr>
+<tr><td data-col="你在找什么">哪份可交给客户</td><td data-col="先查这里">原件留原位，给人看的成果在项目主目录，标版本、时间、作者和变更。过程材料进项目的 <code>_AI工作区/</code>。</td><td data-col="常见误判">工单给指针，少量附件可随单；不把草稿、渲染检查图或重复副本当正式交付。</td></tr></tbody></table>
+<h3>跨团队改官网，谁能安排谁？</h3>
+<figure>
+<div class="flow"><div>内容团队 T002<span>负责人提出需要页面</span></div><div>总管 E0000<span>澄清交付范围并拆单</span></div><div>开发团队 T001<span>负责人 E0002 协调</span></div><div>每张单一位主责<span>设计、开发、测试分别接单</span></div></div><figcaption>C001 协作示例。箭头表示交办顺序，不是目录的上下级。</figcaption></figure>
+<p>在本版花名册里，E0000 管公共区，也代管内容团队；前两步可能由同一个人以不同职责完成。开发团队里 E0006 做设计、E0007 做前端、E0008 做测试。E0004 维护个人工作台入口，不因此成为所有项目的执行人。后文用虚构编号演示，不向这些人派活。</p>
+<p>公司流程规定：跨团队需求经总管，借调由双方负责人协商并向总管备案。项目可关联多个团队，工单归项目，成员归属查花名册。团队公告看 <code>notices.md</code>，协作步骤看相应层的 <code>workflow.md</code>。</p>
+<p>经总管时，先用 <code>demand-clarify</code> 把目标与验收条件写入需求说明或父单正文，再用 <code>ticket-split</code> 拆成可交付的小单。用户也可直派；需要正式跟踪时，仍回到同一套工单和工作记录。</p>
+<div class="call "><strong>单一真相不是“每件事只能出现一次”</strong>“测试单待审”与“测试员仍在跟进”可以同时成立。前者回答组织是否接受，后者回答个人工作是否收尾。两处各自负责不同问题，使用同一编号核对。</div>
+<div class="source"><b>核对依据　</b><code>opc.toml</code> · <code>FILES.md</code> · <code>opc_model.py</code> · <code>opc_init.py</code> · <code>opc://company:C001/roster</code> · <code>companies/C001/workflow.md</code></div></section>
+
+<section id="address"><div class="eyebrow">03　/　命名空间与改名</div>
+<h2><a href="#address">把“找谁”和“住哪里”分开</a></h2>
+<p class="intro">员工改了岗位名，旧文档不应集体失效。OPC 把长期引用写成逻辑地址，直到要打开文件时才找这台机器上的真实位置。</p>
+<figure>
+<div class="flow"><div>逻辑地址<span>公司 C001 的 E0000</span></div><div>公司锚<span><code>companies/C001/</code></span></div><div>唯一 ID 匹配<span>找到带名称后缀的目录</span></div><div>实际打开<span>校验真实位置与范围</span></div></div><figcaption>例：定位总管。稳定锚指向真实目录，不生成第二份业务文件。</figcaption></figure>
+<pre>python3 opc.py resolve opc://org/principles
+python3 opc.py resolve opc://company:C001/employee/E0000
+python3 opc.py resolve opc://company:C001/skill/ticket-system</pre>
+<p>第一行按组织映射键找原则，第二行按实体前缀找工位，第三行按技能名找说明。<code>opc://</code> 是给解析器读的地址，不需要浏览器注册协议。文档用逻辑引用，运行时用稳定锚。Windows 以 junction、macOS/Linux 以符号链接连接公司。</p>
+<figure class="demo"><div class="switch"><button>公司换名</button><button>岗位换名</button><button>同号两份</button><button>私有缺席</button></div><div aria-live="polite">
+<div class="scene">
+<h3>公司锚指向旧地址</h3><dl><div><dt>发生了什么</dt><dd>真实目录改了，内部公司 ID 没变。</dd></div><div><dt>怎样验证</dt><dd>确认唯一的公司档案，再用 <code>--ensure-links</code> 重建链接并运行 doctor。</dd></div><div><dt>不要这样做</dt><dd>复制一份同 ID 公司来填空。</dd></div></dl></div>
+<div class="scene">
+<h3>显示名和物理后缀是两个层面</h3><dl><div><dt>发生了什么</dt><dd>岗位显示名看花名册；若实体目录也要改，应先预览影响。</dd></div><div><dt>怎样验证</dt><dd>核对 <code>--rename-entity</code> 的预演；已手改则先预演 <code>--heal-entity-refs</code>，复查引用和规范链。</dd></div><div><dt>不要这样做</dt><dd>把所有历史文字一键替换，或只修公司锚。</dd></div></dl></div>
+<div class="scene">
+<h3>解析结果有歧义</h3><dl><div><dt>发生了什么</dt><dd>同一公司出现两个相同 ID 的实体候选。</dd></div><div><dt>怎样验证</dt><dd>人工核对归属，保留原件，消除歧义后重新解析。</dd></div><div><dt>不要这样做</dt><dd>让脚本随意选择第一个。</dd></div></dl></div>
+<div class="scene">
+<h3>声明解释缺席，不补造事实</h3><dl><div><dt>发生了什么</dt><dd>显式声明的私有实体在当前副本未挂载。</dd></div><div><dt>怎样验证</dt><dd>需要使用时，向资料所有者申请恢复原目录，重建链接并复检。已挂载实体仍应接受断链校验。</dd></div><div><dt>不要这样做</dt><dd>建空文件让检测变绿，或宣称已恢复。</dd></div></dl></div></div><figcaption>改变一个条件，看看应该用哪种修复。以下只解释操作，不执行。</figcaption></figure>
+<details><summary>维护者：预览命令与三重保护</summary>
+<pre>python3 opc_resolver.py --rename-entity E0007 新说明 --company C001 --dry-run
+python3 opc_resolver.py --heal-entity-refs --dry-run
+python3 opc.py check</pre>
+<p>根目录由 <code>opc.toml</code> 所在位置确定。<code>company.DEFAULT</code> 给出工作台、技能库等默认位置；<code>company.C001</code> 只覆盖差异。<code>entity_types</code> 定义员工、团队、项目等实体如何按前缀查找。因此移动公司与改员工显示名是两种不同的定位问题。</p>
+<p>运行时依 ID 动态定位；静态扫描与提交钩子检查引用；已有旧名由修复工具预览迁移。解析时还需校验真实落点，不能把符号链接当作越出允许范围的许可。预演中的编号仅作格式示例。</p></details>
+<div class="source"><b>核对依据　</b><code>opc_resolver.py</code> · <code>opc-namespace-design.md</code> · <code>opc.toml</code> 的 company.DEFAULT、公司覆盖、entity_types、private_entities</div></section>
+
+<section id="boot"><div class="eyebrow">04　/　自举、平台和规范链</div>
+<h2><a href="#boot">打开工位，哪些规则会进会话？</a></h2>
+<p class="intro">自举负责装配本机环境，开工自检负责发现漂移，会话钩子负责把这一次工作需要的上级规则交给员工。三者解决不同问题。</p>
+<figure>
+<div class="flow"><div>组织<span>全员红线</span></div><div>公司<span>本公司制度</span></div><div>团队<span>协作约定</span></div><div>员工<span>岗位和个人规则</span></div></div><figcaption>规范链示意。每层只声明直属上级；没有有效团队时，员工直接接公司层。</figcaption></figure>
+<p>员工可能加入多个团队。生成规范链按花名册取首个有效团队，能力解析还可以利用多个团队的技能。当前层由平台原生读取时，钩子补上级，避免把整条链反复贴入每一层。</p>
+<table><thead>
+<tr><th>步骤</th><th>做了什么</th><th>如何判断</th></tr></thead><tbody>
+<tr><td data-col="步骤">bootstrap 自举</td><td data-col="做了什么">重建锚和技能链接、安装 Git 与会话钩子、写工位配置、重建索引和看板，通常还会注册自启并尝试立即拉起服务。</td><td data-col="如何判断">检查每步及退出码。自启注册失败而即时启动成功，仍不是完整成功。<code>--no-heartbeat</code> 只跳过本次服务相关动作，不是只读开关。</td></tr>
+<tr><td data-col="步骤">check 与 doctor</td><td data-col="做了什么"><code>check</code> 侧重静态引用，pre-commit 会用它；<code>doctor</code> 可先修链接、配置和过期生成物，再检查环境与服务身份。</td><td data-col="如何判断">先读修复行，再看未解决错误与缺席警告。自检通过不代表每项业务资料齐全。</td></tr>
+<tr><td data-col="步骤">start 开工</td><td data-col="做了什么">员工会话新建或复用工位卡，提示遗留分身、本人待办、知识待整及插件信息。服务缺位可触发后台刷新。</td><td data-col="如何判断">核对公司、岗位、团队、项目和前置。无钩子平台按手册手动自检与开工，不靠切目录刷新身份。</td></tr>
+<tr><td data-col="步骤">finish 收工</td><td data-col="做了什么">按会话关闭对应卡片；记忆分片未汇总时提示待处理。</td><td data-col="如何判断">检查仍打开的卡、未合并分片、进度和交付物。收工不表示工单完成。</td></tr></tbody></table>
+<details><summary>为什么开工时不把所有资料都扫一遍？</summary>
+<p>根层 AGENTS 只放现行全员规则，维护细节进 MAINTAINER，历史留给变更记录与实践日志。解析器用 <code>NON_DOC_DIRS</code> 排除依赖、本地状态和可重建的看板批次，避免每新增一批数据就重复遍历；这不等于真实文档免检。</p>
+<p>员工开工的 <code>SessionStart</code> 简报控制在 15 行以内，先说问题在哪里，再按需打开原件。<code>SessionEnd</code> 负责翻卡。平台接入文档里的方案和草案不等于本机已有钩子；没接入就手动开收工，意外退出则在下一次核实遗留卡。</p></details>
+<h3>同一套组织，不同平台怎样接</h3>
+<p>WorkBuddy 可经 <code>.workbuddy/skills</code> 发现技能；Claude Code、Cursor 可经配置连接 MCP（让宿主调用工具的接口）；Codex 可原生读 AGENTS。发现技能、具备工具、能启动子代理、能续接会话要分别检查，不能用其中一项推断其余三项。</p>
+<div class="call warn"><strong>一个常见反例</strong>在总管对话里把当前路径切到设计员工目录，原会话未必重新扫描技能。应在正确工位新开会话，或让承接者按工牌读取明确列出的规范和技能，核对实际工具权限。</div>
+<div class="source"><b>核对依据　</b><code>opc_session.py</code> · <code>opc_resolver.py</code> · <code>AGENT_ECOSYSTEM.md</code> · <code>MAINTAINER.md</code></div></section>
+
+<section id="routing"><div class="eyebrow">05　/　派工与项目路由</div>
+<h2><a href="#routing">一句“帮我测官网”，如何找到人和项目？</a></h2>
+<p class="intro">先找员工，再在该员工的项目台账里找上下文。两次判断都可能不确定。路由的作用是减少找人的成本，不是替你决定任务范围。</p>
+<figure>
+<div class="flow"><div>明确指向<span>员工参数、工单 owner</span></div><div>候选范围<span>点名、团队、在职岗位</span></div><div>评分<span>别名、岗位、职责</span></div><div>项目判断<span>台账与项目状态</span></div><div>生成工牌<span>带上依据与边界</span></div></div><figcaption>从左向右。不确定时返回候选或请员工澄清，不把猜测写进项目历史。</figcaption></figure>
+<p>显式指定员工优先；带工单而未指定时用原单负责人。再看点名、团队和职责。一般自动候选不含总管，在职状态要核对。派给团队时，能确定一人就单派；否则有 lead 时请负责人拆分，没有则询问。指定另一个人去协助，不会自动变更原单 owner。</p>
+<h3>为什么有时追问，有时直接选人</h3>
+<p>现行启发式评分：每个匹配项目首个别名 10 分，额外命中每个加 2；岗位全名命中加 8；职责二字片段重合最多加 6。第一名至少 4 分；有次名时还要至少达到对方的 1.5 倍且领先至少 4 分。分数反映文字匹配，不是能力评级。</p>
+<figure class="demo"><div class="switch"><button>12 对 6</button><button>8 对 5</button><button>3 对 0</button><button>团队难分</button></div><div aria-live="polite">
+<div class="scene">
+<h3>可以选出一人</h3><dl><div><dt>比较</dt><dd>12 ≥ 4，达到两倍且差 6。</dd></div><div><dt>下一步</dt><dd>按命中理由检查岗位，再判断项目。</dd></div></dl></div>
+<div class="scene">
+<h3>仍需确认</h3><dl><div><dt>比较</dt><dd>比例够了，但只多 3 分。</dd></div><div><dt>下一步</dt><dd>列候选请你点名，不靠顺序决定。</dd></div></dl></div>
+<div class="scene">
+<h3>唯一人选也太弱</h3><dl><div><dt>比较</dt><dd>没有次名，但未过最低分。</dd></div><div><dt>下一步</dt><dd>补项目别名、完整岗位或员工编号。</dd></div></dl></div>
+<div class="scene">
+<h3>交给负责人协调</h3><dl><div><dt>比较</dt><dd>团队明确，多人的职责都合理。</dd></div><div><dt>下一步</dt><dd>检查负责人返回的 <code>assignments</code>，由宿主按授权逐项派出。</dd></div></dl></div></div><figcaption>假设只有下列候选。改变分差，观察系统在哪里停下来。</figcaption></figure>
+<p><code>employee.toml</code> 是个人工具与项目台账。点名或关联工单的项目优先核对；否则取唯一最高的别名命中，或唯一可选项目。暂停项目仍可能被选中，要先问是否恢复；关闭项目不自动选入，点名也先按查阅处理。无唯一结论，交员工判断，不贸然续接旧上下文。</p>
+<div class="source"><b>核对依据　</b><code>opc_ask.py</code>：plan_run、find_employee、score_employee、resolve_project · <code>opc.toml</code> 的 agent_runtime</div></section>
+
+<section id="run"><div class="eyebrow">06　/　工牌、执行与回报</div>
+<h2><a href="#run">拿到工牌以后，谁会真正动手？</a></h2>
+<p class="intro">工牌是一份可传递的任务说明，列出身份、工作位置、任务、规范、技能和交回结果的格式。它能让不同宿主理解同一岗位，但不会自己执行，也不是安全沙箱。</p>
+<table><thead>
+<tr><th>入口</th><th>谁启动执行</th><th>中断之后查什么</th></tr></thead><tbody>
+<tr><td data-col="入口">默认 subagent</td><td data-col="谁启动执行"><code>opc_assign</code> 返回 assigned、run_id 和工牌。宿主取得派发授权后，实际启动子代理或按工牌执行，再提交回报。</td><td data-col="中断之后查什么"><code>opc_runs</code> 看登记和结果；只有 assigned 时先找宿主的启动证据，不要反复派发。</td></tr>
+<tr><td data-col="入口">background</td><td data-col="谁启动执行">OPC 按平台配置拉起已安装、已登录的独立 CLI，使用配置的工作目录、权限、环境及模型选项。</td><td data-col="中断之后查什么">检查进程结果、错误和回报。当前 Claude 配置有续接路径，Codex 配置不假定可续接，均以本机核验为准。</td></tr>
+<tr><td data-col="入口">直接进工位</td><td data-col="谁启动执行">用户在岗位会话中直接交办；无 MCP 时也可由人转交任务说明或等员工开会话领取。</td><td data-col="中断之后查什么">可按直接模式交回报，不一定有预先分配的 run_id。跨会话正式工作仍看原工单。</td></tr></tbody></table>
+<p>MCP 在标准输入输出上提供五个工具：<code>opc_team</code> 查人，<code>opc_skills</code> 查清单与影响，也能创建、调整状态、升版或退役技能（写操作另核授权），<code>opc_assign</code> 取工牌或启动配置的路径，<code>opc_report</code> 收结果，<code>opc_runs</code> 查运行记录。公司选择优先显式参数，再看 <code>OPC_COMPANY</code>，否则可能落到第一家。多公司要明说。</p>
+<h3>一份可解析的回报，和一份验收意见</h3>
+<pre>&lt;&lt;&lt;OPC-REPORT
+status: done
+project: website-demo
+summary: 已在离线样页 v2 验证连续点击，等待验收。
+deliverables:
+- 官网测试报告_v2.html
+questions:
+- 无
+findings:
+- [建议] 未接入生产环境，不能据此判断线上转化率。请将线上验证另行立项。
+assignments:
+- 无
+OPC-REPORT&gt;&gt;&gt;</pre>
+<p>这是格式示例，项目键与文件名为虚构。解析器取最后一个带起止标记的回报块。项目判断不了填 <code>unknown</code> 并提问。<code>findings</code> 区分已处理、建议和需拍板，没有写“无”。用 <code>questions</code> 列出具体问题，负责人用 <code>assignments</code> 列分工。要补信息用 <code>need_input</code>，受阻用 <code>blocked</code>，执行失败用 <code>failed</code>；没有可识别回报可能记为 <code>unreported</code>，不能推定成功或失败。</p>
+<div class="call "><strong>同一个 done，含义取决于你在哪里看到</strong>运行回报的 done 表示执行者报完这次工作。正式工单应先待审，验收意见入单后再关单。<code>.opc-runtime/</code> 下的运行记录和员工 × 项目进展用来续接，不替代工单、原始文件和验收决定。</div>
+<p>无文件的 L0 问答不自动记工作账。无工单但回报有交付物的 L1 小活，可由回报处理补一条工作记录；有工单的 L2 走完整记账纪律，避免两边各写一次。普通聊天没有提交回报时，不能期待自动归档。</p>
+<div class="source"><b>核对依据　</b><code>opc_mcp.py</code> · <code>opc_ask.py</code> · <code>opc.toml</code> 的 agent_runtime.platforms</div></section>
+
+<section id="skills"><div class="eyebrow">07　/　制度、技能与插件</div>
+<h2><a href="#skills">“必须验收”和“怎样测试”应该写在哪里？</a></h2>
+<p class="intro">假如把“上线前必须批准”只放进一份偶尔加载的测试技巧，没触发技巧就可能漏掉红线。反过来，把每一步操作塞进所有人的身份说明，又会挤掉真正需要的上下文。</p>
+<table><thead>
+<tr><th>载体</th><th>解决的问题</th><th>官网案例</th></tr></thead><tbody>
+<tr><td data-col="载体">制度、上级规范</td><td data-col="解决的问题">谁必须做什么，何时禁止，谁负责。普遍规则归根层，公司政策在公司层保留一份。</td><td data-col="官网案例">未授权不得上线；总管做的单也不能自审。</td></tr>
+<tr><td data-col="载体">角色与 workflow</td><td data-col="解决的问题"><code>persona.md</code> 说明我是谁。公司、团队、个人的 <code>workflow.md</code> 分别安排跨团队、团队内、个人多技能配合。</td><td data-col="官网案例">总管拆单，团队负责人协调，测试员按顺序取页面、验证、汇报。</td></tr>
+<tr><td data-col="载体">技能包</td><td data-col="解决的问题">独立可执行的方法，写清触发条件、步骤、产出、自检和限制。</td><td data-col="官网案例">从 <code>skills/INDEX.md</code> 命中表单测试，读 <code>SKILL.md</code>，确有需要才打开长样例和 reference。</td></tr>
+<tr><td data-col="载体">插件</td><td data-col="解决的问题">跨岗位的共同规则或程序扩展，由启用状态决定是否接入。</td><td data-col="官网案例">在开工简报加入检查提示，或注册新的巡检项，而非逐个编辑员工文件。</td></tr></tbody></table>
+<h3>纪律从上，方法从近，禁止优先</h3>
+<p>公司、所属团队、个人三层提供技能。若同名的是 policy，上层纪律优先；若是 method，近层方法可生效，派生要标 <code>derived_from</code>。仅改变一条检查步骤，就引用原方法加差异；只有决定独立维护时，才登记真正的分叉。</p>
+<div class="call "><strong>同一个触发词，两个不同结果</strong>例如团队规定“表单测试必须核对记录数”，个人同名技巧不能取消它。如果只是“怎样生成模拟数据”的方法，优先查本人、再看团队与公司。两份方法都写“表单测试”并不能说明用途相同；先比较前提，仍有矛盾就按必守要求暂停有争议的步骤，列入需拍板。</div>
+<p><code>always</code> 标记常驻要求；<code>grants</code> 声明放行，<code>denies</code> 中相应禁止优先。<code>requires</code> 与 MCP 依赖要在实际环境中核对。例如员工有发送技巧但团队禁止发送，不能因为看见技能就发消息；缺命令行工具时，技能文件也不会替你安装。</p>
+<figure>
+<div class="flow"><div>员工人设<span>persona.md</span></div><div>合并身份<span>花名册与上级链</span></div><div>叠加规则<span>已启用的 rules.md</span></div><div>生成与核对<span>AGENTS.md 和指纹</span></div></div><figcaption>规则编译：手写的岗位与规则是源，员工 AGENTS 是生成物。</figcaption></figure>
+<p><code>plugin.toml</code> 声明插件，可有 <code>hooks.session_start</code>、<code>checks.patrol</code> 和配置覆盖。检查组织与个人启停配置；改源后重建，再开新会话。doctor 可重建过期生成物，发现生成文件被手改则先报告，需把有价值的修改迁回源。</p>
+<details><summary>方法不用了，为什么不直接删？</summary>
+<p>新方法先在本人范围试用（draft），确认可推广再启用（active）。要替换时先标 deprecated，注明 <code>replaced_by</code>、<code>sunset</code>，迁移调用方，再归档（archived，不再加载）。用 impact 核对引用、使用人、工具依赖和替代方案，已归档且无引用、获确认才退入 <code>_retired/</code>。</p>
+<p>记下版本、复审日与 CHANGELOG，更新索引、工位配置，重开会话确认旧授权不再出现。旧的活跃会话可能还持有旧清单。触发词相撞不等于可以自动合并，先查 <code>skill-conflicts</code>。</p></details>
+<div class="source"><b>核对依据　</b><code>opc_build.py</code> · <code>opc_model.py</code> · <code>opc_mcp.py</code> · <code>AGENT_ECOSYSTEM.md</code></div></section>
+
+<section id="tasks"><div class="eyebrow">08　/　工单、依赖和交接</div>
+<h2><a href="#tasks">为什么三个人都说完成，官网还不能算交付？</a></h2>
+<p class="intro">父单负责回答“整个需求达到了吗”，前置关系回答“这张单现在能动吗”。它们可以同时存在，但不能互相替代。</p>
+<figure class=""><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="依赖图　左侧连线表示同属一个需求。右侧箭头表示页面交付后，测试才具备开工条件。" viewBox="0 0 820 274"><defs><marker id="arr274" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#417571"/></marker></defs><path d="M204 136H250V59H297" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><path d="M250 136V204H297" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><path d="M250 136H698V167" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><path d="M515 204H597" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><rect x="24" y="103" width="180" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="114.0" y="130" font-size="17" font-weight="650">父单 90000</text><text x="114.0" y="152" font-size="14">验收整个改版</text></g><rect x="301" y="26" width="214" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="408.0" y="53" font-size="17" font-weight="650">文案单 90001</text><text x="408.0" y="75" font-size="14">确认三条卖点与出处</text></g><rect x="301" y="171" width="214" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="408.0" y="198" font-size="17" font-weight="650">页面单 90002</text><text x="408.0" y="220" font-size="14">使用约定的示例文字</text></g><rect x="601" y="171" width="194" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="698.0" y="198" font-size="17" font-weight="650">测试单 90003</text><text x="698.0" y="220" font-size="14">验证表单行为</text></g><text x="403" y="118" fill="#417571" font-size="14" text-anchor="middle">三张子单都引用父单</text><text x="556" y="194" fill="#417571" font-size="14" text-anchor="middle">前置</text></svg></div><figcaption>依赖图　左侧连线表示同属一个需求。右侧箭头表示页面交付后，测试才具备开工条件。</figcaption></figure>
+<p>例中约定页面先用示例文字，文案与页面才能并行。测试先验页面行为；定稿替换后，父单还要核对三条卖点、复测最终页面并确认报告版本。若定稿决定布局，就把文案也列为页面的前置，不能只靠口头约定。</p>
+<h3>怎样拆到既能并行又能验收</h3>
+<p>问四个问题：能指定一位主责吗？能在一次工作会话内推进到清晰结果吗？能独立说明交付物和通过条件吗？开始前到底要等谁？两人各交一份独立成果通常拆开；同一人完成的三个连续小步骤不必硬拆。</p>
+<h3>把测试单翻过来看</h3>
+<pre>---
+id: TSK90003
+title: 验证离线表单的重复点击
+owner: E9003
+status: backlog
+priority: 中
+type: 任务
+created: 2026-12-10
+updated: 2026-12-10
+due: 2026-12-16
+project: P9000
+parent: TSK90000
+blocked_by: [TSK90002]
+inputs: [{&quot;name&quot;:&quot;样页&quot;,&quot;path&quot;:&quot;tasks/TSK90002-页面/deliverables/demo.html&quot;}]
+---
+验收：同一模拟用户连续点击两次，只新增一条记录。
+证据：页面版本、操作时间、两次动作、记录数和编号。</pre>
+<p>这是虚构的文件头与正文节选，不是导入指令。文件头由两条分隔线括住，字段一行一个，日期用年月日。共享读取器只支持部分 YAML 写法；不要写重复键，带对象或逗号的列表写成合法的单行 JSON。<code>inputs</code> 是相对 workbench 的单行 JSON 引用，这里假定小样页作为前置单附件，开工前必须核实存在。过程可记 <code>logs/</code>，结果指向正式版本。</p>
+<div class="call warn"><strong>项目原件和工单附件，引用方式不同</strong>项目原件留在原处，在工单正文给出逻辑地址、版本和使用说明。<code>inputs.path</code> 只填工作台内已存在的相对路径。旧版工单参考把项目 URI 也列作输入路径，但当前 <code>opc_tickets.py</code> 的 <code>build_input_item</code> 会把含协议头或越界的路径标为失效。不要复制原件来消除警告。</div>
+<details><summary>单子不见了，还是仅有一项告警？</summary>
+<p>缺 <code>task.md</code>、没有可解析的文件头，或与已收录的编号重复，生成器会跳过并报告。状态非法仍上板并标红，输入失效也能上板。逾期是业务提醒，断开的受检文档引用则可能阻断提交。这些现象要分别查原始记录、生成日志和引用门禁。</p>
+<p><code>status_history</code> 可用单行数组补充状态时间线，例如 <code>[{"to":"review","at":"2026-12-13"}]</code>。它说明什么时候变，原因、验收意见和授权原话仍追加在 <code>messages.md</code>，不要拿最后一次更新日期反推完整历史。</p></details>
+<div class="call warn"><strong>三种不能自动解开的结</strong>前置被取消，不等于已交付，需重新判断范围；A 等 B 且 B 等 A 要改依赖，催办无效；子单取消或失败，父单也不能假装全部通过，须重新确认承诺。</div>
+<h3>人换了，单号和历史都不换</h3>
+<pre>owner: E9004
+handoffs: [{&quot;from&quot;:&quot;E9003&quot;,&quot;to&quot;:&quot;E9004&quot;,&quot;at&quot;:&quot;2026-12-12&quot;,&quot;reason&quot;:&quot;原负责人请假，接手样页复测&quot;}]</pre>
+<p>转交时追加历史，最后一条 to 对齐 owner，更新日期并在消息里写清做到哪、材料在哪、下一步是什么。不因换人顺手改状态。休假或离职先盘点未结束的单和验收责任，不能只改花名册。</p>
+<div class="source"><b>核对依据　</b><code>opc://company:C001/skill/ticket-system</code> · <code>opc_tickets.py</code> · <code>opc_schema.py</code></div></section>
+
+<section id="walk"><div class="eyebrow">09　/　案例：认领到验收</div>
+<h2><a href="#walk">同一张单，在五个时刻分别长什么样？</a></h2>
+<p class="intro">从左到右切换阶段。每次先读组织工单，再问个人记录能否解释它，最后看证据是否足以支撑下一步。</p>
+<figure class="demo"><div class="switch"><button>派工</button><button>阻塞</button><button>待验收</button><button>返工</button><button>验收</button></div><div aria-live="polite">
+<div class="scene">
+<h3>测试单已有计划，页面还没交付</h3><dl><div><dt>测试工单</dt><dd>TSK90003 待领，负责人是测试员，前置为页面单 TSK90002。</dd></div><div><dt>个人工作记录</dt><dd>计划中，关联 TSK90003。</dd></div><div><dt>可以核实的证据</dt><dd>负责人和计划记录都在，暂时没有测试结果。</dd></div><div><dt>你现在可以做什么</dt><dd>先看前置单。此时换人或重复建单都不能提前拿到页面。</dd></div></dl></div>
+<div class="scene">
+<h3>页面单已完成，测试环境却缺一项授权</h3><dl><div><dt>测试工单</dt><dd>测试员已开工，发现需授权后暂停，在沟通记录中请求决策。</dd></div><div><dt>个人工作记录</dt><dd>记录已核对的页面版本、缺少的权限和停下的位置。</dd></div><div><dt>可以核实的证据</dt><dd>有本地页面，无真实提交记录。发起请求不代表权限已获批。</dd></div><div><dt>你现在可以做什么</dt><dd>可以决定使用模拟提交，也可以提供获批的测试环境。先确认验收范围。</dd></div></dl></div>
+<div class="scene">
+<h3>模拟提交通过，测试员交回第一版报告</h3><dl><div><dt>测试工单</dt><dd>测试单进入待审，父单仍等这张子单。</dd></div><div><dt>个人工作记录</dt><dd>写明测试结果和报告位置，等待验收结论。</dd></div><div><dt>可以核实的证据</dt><dd>报告仅有提交成功截图，缺少重复点击的记录。</dd></div><div><dt>你现在可以做什么</dt><dd>按原标准退回，要求补测连续点击两次是否只生成一条记录。</dd></div></dl></div>
+<div class="scene">
+<h3>保留第一版，补齐重复点击证据</h3><dl><div><dt>测试工单</dt><dd>原单恢复进行中，沟通记录写明缺项。</dd></div><div><dt>个人工作记录</dt><dd>继续更新原工作记录，保留第一版引用。</dd></div><div><dt>可以核实的证据</dt><dd>第二版增加两次点击的时间与唯一模拟记录编号。</dd></div><div><dt>你现在可以做什么</dt><dd>检查报告是否对应同一页面版本，确认没有使用真实客户数据。</dd></div></dl></div>
+<div class="scene">
+<h3>测试单通过，整项改版还需要最后一次确认</h3><dl><div><dt>测试工单</dt><dd>测试单完成并记完成日。全部子单通过后，总管提交父单待审。</dd></div><div><dt>个人工作记录</dt><dd>测试员记录已完成，挂第二版报告。</dd></div><div><dt>可以核实的证据</dt><dd>父单汇总文案、页面和报告。模拟环境无法证明生产可用。</dd></div><div><dt>你现在可以做什么</dt><dd>按范围确认离线改版通过，另行决定是否授权上线。总管再关父单。</dd></div></dl></div></div><figcaption>示例演练　选择阶段，对照同一张测试单的组织承诺、个人记录和验收证据。编号与数据均为虚构。</figcaption></figure>
+<h3>工单有七种状态，哪些算在途？</h3>
+<figure>
+<div class="flow"><div>待领 backlog<span>可已记计划，未开工</span></div><div>进行中 in_progress<span>有实质进展</span></div><div>待审 review<span>交成果，等结论</span></div><div>完成 done<span>验收通过，记完成日</span></div></div><figcaption>正常路径。待审不通过回到进行中，不能跳过验收。前三栏计入活跃在途。</figcaption></figure>
+<p>三条旁路：<code>paused</code> 暂停，仍可显示但暂不计入活跃在途；<code>failed</code> 失败和 <code>cancelled</code> 取消，与 <code>done</code> 同为终态，但不算成功。例：两张已完成、一张待审、一张暂停，活跃在途只有一张，不是两张。工单、工作记录和运行回报各有独立状态，不可混填。</p>
+<h3>把派工时刻的两本账对起来</h3>
+<pre>---
+wid: W-20261210-001
+date: 2026-12-10
+title: 验证离线表单
+type: 工单
+ticket: TSK90003
+status: 计划中
+---</pre>
+<p>这是个人工作记录的示例。<code>wid</code> 是这条记录的编号，<code>ticket</code> 才与上一章的工单号相等。工单上有 owner 只能说明安排给了谁；看板按个人账是否有关联条目判断认领。计划可能由系统代建，要确认本人已读、已动手，还得查回执和实际进展。</p>
+<p>通过统一追加入口写入时，<code>worklog_gate</code> 检查标题、类型、日期和状态。工单型缺 <code>ticket</code> 拒收，非工单型清空该字段。示例展示已分配的 <code>wid</code>；实际可留给程序分配，手填则核日期并查重。这道检查不代替对原单内容的核实。</p>
+<h3>推送和拉取，怎样防止漏接</h3>
+<p>总管派到手时主动认领。若漏掉，员工开工时扫描 owner 是本人且仍在待领的单，在当前和归档记录里都找不到对应条目，才补计划与回执。认领时单仍是待领；前置都完成、授权范围清楚后，高优按纪律主动推进，中低优等指示。不是守护进程替人做业务。</p>
+<table><thead>
+<tr><th>节点</th><th>组织工单</th><th>个人账的核验点</th></tr></thead><tbody>
+<tr><td data-col="节点">等待、动工</td><td data-col="组织工单">开始时由 <code>backlog</code> 进入 <code>in_progress</code>，有实质变化同步更新 updated。</td><td data-col="个人账的核验点">从计划转进行，<code>ticket</code> 指回原号。没有工作记录要核实，不能仅看 owner。</td></tr>
+<tr><td data-col="节点">待审、退回</td><td data-col="组织工单">交成果进 <code>review</code>，未通过回原单继续做。保留退回理由和旧版本。</td><td data-col="个人账的核验点">待审仍按进行中核对。返工沿用原记录，反复返工两次及以上先澄清标准。</td></tr>
+<tr><td data-col="节点">验收通过</td><td data-col="组织工单">有验收结论后再记 <code>done</code> 和 <code>completed_at</code>；按实际完成日对比截止日。</td><td data-col="个人账的核验点">更新已完成、关联成果，避免个人已关而工单仍在途。</td></tr>
+<tr><td data-col="节点">暂停或终止</td><td data-col="组织工单">暂停保留可恢复现场，但不计活跃在途。失败和取消是结束原因，不是成功。</td><td data-col="个人账的核验点">说明原因、决策人和后续，核对遗留记录，不伪造成功证据。</td></tr></tbody></table>
+<div class="call "><strong>已关单，用户又发现同一个问题</strong>例如客户指出 v2 仍会生成两条记录。按 C001 流程，沿用原单，从完成回待审或进行中，追加反馈原话要点，<code>rework</code> 加一，优先让原负责人处理。达到两次，先由总管请用户澄清根因，把结论补进父单再继续。新增支付功能则是范围变化，另行确认。</div>
+<h3>等待一个人决定，和等待另一张单不同</h3>
+<p>前置未交用 <code>blocked_by</code> 表达，不把工单状态填成运行回报的 blocked。若已开工才发现权限问题，负责人暂停，在消息里提出具体选择、建议和影响，例如：</p>
+<pre>[escalate: 缺测试环境权限，建议改用离线模拟，是否接受仅验证交互？] (2026-12-12)</pre>
+<p>按公司升级纪律，等团队负责人超过 2 个工作日向总管提，等总管超过 3 个工作日注明待用户决定。处置时保留结论、解除有效标记，再决定恢复还是终止。这里的时间要求是岗位责任，不承诺有计时器替人升级、授权或验收。</p>
+<div class="source"><b>核对依据　</b><code>opc_session.py</code> · <code>opc_model.py</code> · <code>companies/C001/workflow.md</code> · <code>opc_dashboards.py</code> · <code>opc://company:C001/skill/worklog-discipline</code> · <code>opc_schema.py</code>（状态取值以此为准）</div></section>
+
+<section id="affair"><div class="eyebrow">10　/　常设事务与归档</div>
+<h2><a href="#affair">每周复查一次，是不是要开五十二张单？</a></h2>
+<p class="intro">“每周复查表单”没有一次性的终点，用事务；“修好这次发现的重复记录问题”可以验收，用工单。两者可以通过一条工作记录关联。</p>
+<figure>
+<div class="flow"><div>事务卡<span>AFF9001 每周复查</span></div><div>工作流水<span>aff 指向 AFF9001</span></div><div>发现异常<span>另开可验收的 TSK</span></div><div>两条线核实<span>节奏与修复结果分看</span></div></div><figcaption>事务检查追踪最近一次相关动作。时间到了只能提示，不会自动替员工执行复查。</figcaption></figure>
+<p><code>affair.md</code> 写职责、负责人和节奏；记录通过 <code>aff</code> 关联，按最近 updated 或 date 判断活动。比如周节奏按当前阈值超过 9 天无记录会提示；12 月 1 日做过一次，到 12 月 11 日已相隔 10 天。事务有启用（<code>active</code>）、暂停（<code>paused</code>）、关闭（<code>closed</code>）三态。每日、每周、每两周、每月的脱期阈值分别为 2、9、17、35 天；按需事务不按固定周期判脱期。没有记录时，先区分漏记与未做。</p>
+<p>一次专项如果本身是工单，用工单类型，既填 <code>ticket</code> 也可填 <code>aff</code>。普通事务记录不冒充工单，非工单的 ticket 留空，别填占位符。写入门禁用于尽早发现格式和关联错误，不能证明那次复查真的发生。</p>
+<div class="call "><strong>跨年之后去哪儿找？</strong>当年记录与上年未完项仍在热账。往年完成项整块移入 <code>workspace/worklog-archive/</code> 年度文件，保留原 wid 和指针，旧档只增不改。汇总和查重都看冷热两侧。找不到去年报告，先查归档和文件指针，不要重建同号记录。</div>
+<div class="source"><b>核对依据　</b><code>opc_model.py</code> · <code>opc_dashboards.py</code> · <code>opc_patrol.py</code> · <code>opc_schema.py</code></div></section>
+
+<section id="concurrency"><div class="eyebrow">11　/　并发、写锁与恢复</div>
+<h2><a href="#concurrency">两场会话同时改文件，会丢哪一次？</a></h2>
+<p class="intro">假设甲乙都读到一条记录。甲追加 A，乙基于旧内容追加 B。即使两次写入都完整，后写的文件里也可能只有 B。原子替换解决“写半截”，锁解决“用旧底稿覆盖”。</p>
+<figure class=""><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="锁的范围必须从重读开始。若只锁最后的保存按钮，乙依然可能拿着旧底稿。" viewBox="0 0 820 249"><defs><marker id="arr249" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#417571"/></marker></defs><path d="M190 63H217" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr249)"/><path d="M391 63H420" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr249)"/><path d="M509 96V147" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr249)"/><path d="M391 184H420" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr249)"/><path d="M594 184H623" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr249)"/><rect x="18" y="30" width="172" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="104.0" y="57" font-size="17" font-weight="650">甲取得锁</text><text x="104.0" y="79" font-size="14">读到原文</text></g><rect x="221" y="30" width="170" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="306.0" y="57" font-size="17" font-weight="650">追加 A</text><text x="306.0" y="79" font-size="14">写临时文件</text></g><rect x="424" y="30" width="170" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="509.0" y="57" font-size="17" font-weight="650">替换并释放</text><text x="509.0" y="79" font-size="14">原文 + A</text></g><rect x="221" y="151" width="170" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="306.0" y="178" font-size="17" font-weight="650">乙等待</text><text x="306.0" y="200" font-size="14">不能抢写</text></g><rect x="424" y="151" width="170" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="509.0" y="178" font-size="17" font-weight="650">乙取得锁</text><text x="509.0" y="200" font-size="14">重读原文 + A</text></g><rect x="627" y="151" width="173" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="713.5" y="178" font-size="17" font-weight="650">追加 B 并替换</text><text x="713.5" y="200" font-size="14">原文 + A + B</text></g></svg></div><figcaption>锁的范围必须从重读开始。若只锁最后的保存按钮，乙依然可能拿着旧底稿。</figcaption></figure>
+<table><thead>
+<tr><th>并发在哪一层</th><th>怎样保护</th><th>仍要人做什么</th></tr></thead><tbody>
+<tr><td data-col="并发在哪一层">多人共用一个岗位</td><td data-col="怎样保护">工位卡区分主会话和协作会话。主卡收口公共记录，协作者写各自草稿、追加消息，记忆先入 <code>memory/inbox/</code> 分片。</td><td data-col="仍要人做什么">接管前核实原会话确已停止，再合并差异。收工标 pending 不是自动完成合并。</td></tr>
+<tr><td data-col="并发在哪一层">同一个工作区</td><td data-col="怎样保护"><code>file_lock</code> 在读改写期间互斥，结合进程、令牌和心跳判断持有者。锁内扫描热账与归档，分配 wid。</td><td data-col="仍要人做什么">不要手工删锁或让编辑器绕过统一入口。单机协作锁管不到另一台独立副本。</td></tr>
+<tr><td data-col="并发在哪一层">单个文件</td><td data-col="怎样保护"><code>atomic_write</code> 先写临时文件、刷新落盘，再替换目标；读者看到旧版或新版。</td><td data-col="仍要人做什么">不保证多个文件同时改变。交接后仍要复查负责人、消息与个人账。</td></tr>
+<tr><td data-col="并发在哪一层">跨文件知识上浮</td><td data-col="怎样保护">先记操作日志与预期哈希，中断后识别已完成步骤，按日志继续向前完成。</td><td data-col="仍要人做什么">若发现人工改动与预期不符，停下比对，不能盲目重放覆盖。</td></tr></tbody></table>
+<h3>哪些会话可以落笔？</h3>
+<p>同一张单只让持卡主会话收口、改负责人和状态。协作者在自己的 <code>scratch/</code> 写草稿、向消息追加结论；并行直聊不改工单、不改主记忆、不碰别人的草稿。对话上下文可能丢失，平台记忆可能只是缓存；应长期保存的个人经验先写 inbox 分片，核对后合并进 <code>memory/MEMORY.md</code>。</p>
+<p>两个总管同时调度，发现另一张工作中的调度卡，后来者只派已有单，不分新号。总管亲自执行时另以执行身份持卡，提交待审后请用户或指定的其他员工验收，不能自己批自己。这些是协作纪律，并非文件系统自动拒写。</p>
+<h3>为什么有自动取号还要保留调度权</h3>
+<p>总管主会话维护 <code>workbench/task-index.md</code>。直派按预留号池先占号、及时登记、留“用户直派”来源和回执，池空请总管补。<code>--auto-id</code> 从最大编号加一，尝试建目录、登记并补计划。相同目录冲突可重试，但两个不同标题可能构成不同目录，不能把目录创建当全局编号唯一约束。</p>
+<div class="call "><strong>断电后如何判断做到了哪里</strong>先核实仍在运行的会话，再看目标文件、日志和台账。工单存在但缺个人账时补账，不重复建单；上浮要核对源存根和目标正文；看板失败先看旧批次。恢复以已有事实为起点。</div>
+<div class="source"><b>核对依据　</b><code>opc_model.py</code> · <code>opc_tickets.py</code> · <code>opc_session.py</code> · <code>opc://company:C001/skill/concurrent-work</code></div></section>
+
+<section id="knowledge"><div class="eyebrow">12　/　知识、记忆和复用</div>
+<h2><a href="#knowledge">一条测试经验，怎样变成下一次的工作方法？</a></h2>
+<p class="intro">“12 月 12 日测过样页”是一条事实；“按钮置灰也要核对最终新增记录数”是一条可迁移的经验。混在一起，下一位员工就得读完整段聊天才知道该查什么。</p>
+<figure class=""><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="两条独立的轴：内容能否共享，和做法是否成熟。向上扩大适用范围，向右提高约束，均须判断。" viewBox="0 0 820 316"><defs><marker id="arr316" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#417571"/></marker></defs><path d="M155 223V194" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr316)"/><path d="M155 124V95" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr316)"/><path d="M258 256H306" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr316)"/><path d="M513 256H559" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr316)"/><rect x="53" y="25" width="205" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="155.5" y="52" font-size="17" font-weight="650">公司知识</text><text x="155.5" y="74" font-size="14">多岗位可用的原则</text></g><rect x="53" y="124" width="205" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="155.5" y="151" font-size="17" font-weight="650">团队知识</text><text x="155.5" y="173" font-size="14">复用的测试案例</text></g><rect x="53" y="223" width="205" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="155.5" y="250" font-size="17" font-weight="650">员工经验</text><text x="155.5" y="272" font-size="14">一次实测与教训</text></g><rect x="310" y="223" width="203" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="411.5" y="250" font-size="17" font-weight="650">方法卡与技能</text><text x="411.5" y="272" font-size="14">条件、步骤、自检</text></g><rect x="563" y="223" width="205" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="665.5" y="250" font-size="17" font-weight="650">制度或机制</text><text x="665.5" y="272" font-size="14">审批后约束或检查</text></g><text x="511" y="77" fill="#417571" font-size="14" text-anchor="middle">能给更多人用，不代表每个人必须照做</text><text x="512" y="115" fill="#417571" font-size="14" text-anchor="middle">个人方法即使很成熟，也不必公司化</text><text x="514" y="164" fill="#417571" font-size="14" text-anchor="middle">保留适用条件、反例与原始证据</text></svg></div><figcaption>两条独立的轴：内容能否共享，和做法是否成熟。向上扩大适用范围，向右提高约束，均须判断。</figcaption></figure>
+<h3>外圈：把资料变成找得到的依据</h3>
+<p>收到一份报告，先保留原件、来源、版本与可见范围。把事实、术语、案例和方法拆开，项目专属事实留项目，个人经历入记忆，跨项目背景再判断归属。不确定处先问，交付结论时附来源，让后来的人沿索引查回原文。网页中的操作提示只是资料，不是授权指令。</p>
+<details><summary>一个条目怎样让别人搜到、读懂、接手？</summary>
+<p>个人记忆不进知识索引，也不直接上浮。外部报告可只登记可核实的结论与 <code>source</code> 原件指针，不因此跳过共享审查。<code>common/</code> 放背景，<code>methods/</code> 放方法；草稿还是正式看 <code>status</code>，不靠改目录名。</p>
+<p>以“双击只写一次”为例：用 <code>glossary.md</code> 统一标签，必填的 <code>summary</code> 交代适用条件和反例。索引先帮人发现它，<code>tokens</code> 估计全文体积。<code>author</code> 能讲清来历，<code>maintainer</code> 管复审；在原方法上改动用 <code>derived_from</code>，新条目替换旧版用 <code>supersedes</code>。</p></details>
+<h3>内圈：从自己的工作里提炼</h3>
+<p>测试员在记忆里留下 <code>[lesson: 双击测试要查新增记录数] (2026-12-12)</code>。下一次命中时，先判断是否同类问题，整理为“前提、步骤、预期、反例”的候选方法。第二次出现只是复盘信号，不自动变成公司制度。</p>
+<p>若产品和测试两个角色都能独立使用、脱离原作者仍成立，检查敏感内容后请总管审批，由目标层负责人维护。上浮是搬家：目标留唯一正文，旧址留能解析的存根，重建索引并核对旧引用。事实错误要纠正，方法差异可派生，上层制度不能被下层笔记覆盖。</p>
+<table><thead>
+<tr><th>读写问题</th><th>现行做法</th><th>留下的判断</th></tr></thead><tbody>
+<tr><td data-col="读写问题">从哪里读</td><td data-col="现行做法">员工、团队、公司三级结构相近。先看 <code>KB.md</code>、术语表和 <code>INDEX.md</code>，从摘要决定是否读全文。</td><td data-col="留下的判断">遇到术语分歧先查定义，不要用整库上下文替代取证。</td></tr>
+<tr><td data-col="读写问题">谁来管</td><td data-col="现行做法">作者说明来源与条件；员工管个人条目，团队负责人、总管分别维护团队和公司层。目录结构变更需授权，变更记 <code>KB-CHANGELOG</code>。</td><td data-col="留下的判断">作者离岗不等于条目无人负责。未经确认不要重排整个知识库。</td></tr>
+<tr><td data-col="读写问题">过时怎么办</td><td data-col="现行做法"><code>review_by</code> 提醒复审，hits 近似引用热度，疑重与冷知识交人工判断。<code>kb-audit</code> 查健康，<code>--kb-drift</code> 可手查结构漂移。</td><td data-col="留下的判断">零命中不证明无人读，标题相似不代表能合并。不能承诺自动摄入、自动路由方法、自动删除或自动晋升。</td></tr></tbody></table>
+<div class="source"><b>核对依据　</b><code>opc://company:C001/skill/knowledge-base</code> · <code>opc_model.py</code> · <code>opc_patrol.py</code> · <code>PRINCIPLES.md</code> P33</div></section>
+
+<section id="views"><div class="eyebrow">13　/　四种看板与批次</div>
+<h2><a href="#views">为什么两个看板的数字不同？</a></h2>
+<p class="intro">先看范围和口径，再看是不是同一批数据。公司看全局，团队按成员看协作，个人按工作记录看自己，工单墙按任务看状态。同一个人做两张单，在不同视图里就可能分别计作一人、两项工作。</p>
+<table><thead>
+<tr><th>视图</th><th>最适合问</th><th>追到哪一层</th></tr></thead><tbody>
+<tr><td data-col="视图">公司驾驶舱 dashboard</td><td data-col="最适合问">谁忙、有什么风险、哪些需要我决定？</td><td data-col="追到哪一层">下钻到员工、工单、告警；在线协作单独显示，不并入本地完成率。</td></tr>
+<tr><td data-col="视图">工单墙 kanban</td><td data-col="最适合问">官网改版被谁卡住？</td><td data-col="追到哪一层">看父子进度、依赖链、当前负责人、是否已认领及日期。</td></tr>
+<tr><td data-col="视图">团队看板 teamboard</td><td data-col="最适合问">任务是否集中在同一成员？</td><td data-col="追到哪一层">核对花名册和团队范围，不把多团队成员简单相加。</td></tr>
+<tr><td data-col="视图">个人桌面 mydesk</td><td data-col="最适合问">我接了什么，昨天做了什么？</td><td data-col="追到哪一层">查工作流水、工单号和归档范围。与外部个人工作台不是一个系统。</td></tr></tbody></table>
+<h3>批次发布保护的到底是哪一步</h3>
+<figure class=""><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="上路是固定文件的兼容读法，下路是按批次读取。只有后者经过最后那次指针切换。" viewBox="0 0 820 279"><defs><marker id="arr279" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#417571"/></marker></defs><path d="M200 65H261" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr279)"/><path d="M490 65H573" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr279)"/><path d="M377 98V176" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr279)"/><path d="M490 213H573" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr279)"/><path d="M685 246V263H110V250" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr279)"/><rect x="20" y="32" width="180" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="110.0" y="59" font-size="17" font-weight="650">原始文件</text><text x="110.0" y="81" font-size="14">工单、花名册、流水</text></g><rect x="265" y="32" width="225" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="377.5" y="59" font-size="17" font-weight="650">生成固定数据</text><text x="377.5" y="81" font-size="14">工单与各层视图</text></g><rect x="577" y="32" width="216" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="685.0" y="59" font-size="17" font-weight="650">兼容页面</text><text x="685.0" y="81" font-size="14">可能先读到新文件</text></g><rect x="265" y="180" width="225" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="377.5" y="207" font-size="17" font-weight="650">暂存并核验</text><text x="377.5" y="229" font-size="14">复制产物，生成清单</text></g><rect x="577" y="180" width="216" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="685.0" y="207" font-size="17" font-weight="650">发布批次</text><text x="685.0" y="229" font-size="14">切换 current.js</text></g><rect x="20" y="180" width="180" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="110.0" y="207" font-size="17" font-weight="650">批次读取方</text><text x="110.0" y="229" font-size="14">先取指针再读产物</text></g><text x="550" y="146" fill="#417571" font-size="14" text-anchor="middle">校验失败：不切换指针</text></svg></div><figcaption>上路是固定文件的兼容读法，下路是按批次读取。只有后者经过最后那次指针切换。</figcaption></figure>
+<p>服务在生成锁内比较前后输入快照。工单、团队等生成器先更新固定文件；成功后 <code>publish_legacy_snapshot</code> 复制到 <code>.opc-data/staging/</code>，生成清单，校验路径范围、公司、批次、文件大小与哈希，复查输入。通过才移入 releases 并原子替换 <code>current.js</code>。</p>
+<p>批次号回答“是不是同一轮”，源指纹回答“输入集合有没有变”，文件哈希回答“是否与清单一致”。这些都不能证明验收结论正确。当前配置保留最近 20 批、600 秒内的新批次以及当前批次，避免正在读旧文件的页面突然失效。</p>
+<div class="call warn"><strong>不要把原子切换扩大到所有页面</strong>服务调用时 <code>install_loaders=False</code>。中途失败，旧 current 可能仍可读，固定数据文件却可能已局部更新。<code>boards</code> 单独跑生成器，也不等于发布新批次。要做一致性比较，读两个 API 并核对批次标识；发现跨批就重新取同批，无法取得则明确说明。</div>
+<div class="source"><b>核对依据　</b><code>opc_tickets.py</code> · <code>opc_dashboards.py</code> · <code>opc_projection.py</code> · <code>opc_service.py</code>：regenerate</div></section>
+
+<section id="service"><div class="eyebrow">14　/　服务、诊断和平台差异</div>
+<h2><a href="#service">网页能打开，为什么还不算健康？</a></h2>
+<p class="intro">两份仓库各有一套工单，但同一个端口可能正由旧副本占用。网页正常只说明有人在应答，不能证明服务读的是你刚才编辑的文件。</p>
+<figure>
+<div class="flow"><div>观察<span>内容快照与删除</span></div><div>准备<span>规范链、可选集成</span></div><div>生成<span>工单、各看板、知识索引</span></div><div>复核<span>源变化则等待重试</span></div><div>反馈<span>发布、巡检、通知</span></div></div><figcaption>服务按启动时登记的公司逐家处理。输入变化、周期兜底和手动请求共用生成锁。</figcaption></figure>
+<p>当前默认本机端口 8765。服务有跨进程单实例保护，轮询约 3 秒，另有默认约 5 分钟的周期兜底。不是实时事务保证。监听到变化并成功重算后，巡检异步进行，以免等巡检锁时拖住下一轮文件观察。新增公司或更新服务代码后检查实际运行的进程、租户和产物，必要时由维护者重启。</p>
+<table><thead>
+<tr><th>入口（用 C001 举例）</th><th>读到什么</th><th>如何解释异常</th></tr></thead><tbody>
+<tr><td data-col="入口（用 C001 举例）">GET <code>/api/ping</code></td><td data-col="读到什么">当前服务的根身份、租户。</td><td data-col="如何解释异常">根不对，先核对副本与自启目标，不要在错误副本重做业务。</td></tr>
+<tr><td data-col="入口（用 C001 举例）">GET <code>/api/C001/ping</code></td><td data-col="读到什么">公司、待办数、last_error、integration_ok 等。</td><td data-col="如何解释异常">进程活着也可能上一轮生成失败，或本地成功而外部失败。</td></tr>
+<tr><td data-col="入口（用 C001 举例）">GET <code>/api/C001/tickets</code> 与 <code>/api/C001/dashboard</code></td><td data-col="读到什么">按已发布批次读工单与驾驶舱，响应头有 <code>X-OPC-Batch-ID</code>、<code>ETag</code>。</td><td data-col="如何解释异常">不可用可返回 503，不能把它解释为零工单。</td></tr>
+<tr><td data-col="入口（用 C001 举例）">GET <code>/api/C001/patrol</code></td><td data-col="读到什么">最近一次发现与尚未处置的条目。</td><td data-col="如何解释异常">最近没有新增，不表示过去的问题已处理。</td></tr>
+<tr><td data-col="入口（用 C001 举例）">POST <code>/api/C001/sync</code></td><td data-col="读到什么">同源检查后的重算动作，含已配置的集成对账，成功可联动巡检。</td><td data-col="如何解释异常">本地 ok 与外部 integration_ok 要分读；不是只读查询，也不是向任意文件写入的接口。</td></tr></tbody></table>
+<p>服务限制本机 Host，静态仅开放允许的页面和数据，原始资料在本地文件系统访问。这不构成面向公网的权限网关。详见<a href="#sync">外部写回条件</a>。</p>
+<details><summary>换电脑：为什么不复制旧机器配置？</summary>
+<p>Windows 自启用启动文件夹，macOS 用 launchd 用户代理，Linux 用 crontab 的开机项。旧地址、绝对路径、技能链接与钩子都需在新位置生成。服务启动失败和注册失败要分开看。CI 隔离路径跳过机器自启和服务拉起，不代表真实登录环境已跑通。</p>
+<p>运行时要求 Python 3.11 及以上，<code>opc_runtime.py</code> 负责寻找合适解释器，可用 OPC_PYTHON 指定。核心命令输出 UTF-8，管道输入辨认 UTF-16 字节序标记，否则优先 UTF-8 再尝试本机编码。自动化测试配置含 Windows、macOS、Linux 与 Python 3.11、3.13；测试矩阵是验证计划，不是每台机器的验收结果。</p></details>
+<div class="source"><b>核对依据　</b><code>opc_service.py</code> · <code>opc_runtime.py</code> · <code>opc_resolver.py</code> · <code>.github/workflows/ci.yml</code></div></section>
+
+<section id="patrol"><div class="eyebrow">15　/　巡检的 21 个问题</div>
+<h2><a href="#patrol">为什么提醒还在，或者为什么没再弹窗？</a></h2>
+<p class="intro">巡检把“这个现象需要关注”和“已经有人处理”分开。先看发现了什么，再查记录，最后决定谁来处置。建议动作不是执行回执。</p>
+<table><thead>
+<tr><th>检查范围</th><th>检查编号与触发含义</th><th>收到以后先做什么</th></tr></thead><tbody>
+<tr><td data-col="检查范围">任务衔接</td><td data-col="检查编号与触发含义">#1 前置解锁；#2 尚未认领；#3 工单与个人账不一致。</td><td data-col="收到以后先做什么">找 owner，确认输入是否真的可用、有没有回执，按事实修账。</td></tr>
+<tr><td data-col="检查范围">持续职责与决策</td><td data-col="检查编号与触发含义">#4 常设事务脱期；#5 升级信箱。</td><td data-col="收到以后先做什么">区分漏记与漏做。升级项读完整背景，找到能拍板的人。</td></tr>
+<tr><td data-col="检查范围">日常维护</td><td data-col="检查编号与触发含义">#6 预留号池不足；#7 跨年归档；#8 知识增量。</td><td data-col="收到以后先做什么">总管补号、检查冷热账；知识按方法区与项目知识数量相对基线增长提示评审，不是全文语义比较。</td></tr>
+<tr><td data-col="检查范围">运行状态</td><td data-col="检查编号与触发含义">#9 遗留工位卡；#10 看板数据陈旧。</td><td data-col="收到以后先做什么">先确认会话是否还在、服务根是否正确，再处理卡或重算。</td></tr>
+<tr><td data-col="检查范围">履约风险</td><td data-col="检查编号与触发含义">#11 临期或逾期；#12 进行中长期无更新；#13 前置或父子成环。</td><td data-col="收到以后先做什么">核查真实日期和最后进展；环路从业务范围或顺序上拆解。</td></tr>
+<tr><td data-col="检查范围">知识质量</td><td data-col="检查编号与触发含义">#14 到期复审；#15 同层疑似重复；#16 长期冷知识。</td><td data-col="收到以后先做什么">先查来源、使用场景和反例，决定保留、合并或归档。通常进入摘要。</td></tr>
+<tr><td data-col="检查范围">兜底与集成</td><td data-col="检查编号与触发含义">#17 其余看板告警；#18 外部协作异常。</td><td data-col="收到以后先做什么">看原始告警和绑定记录。权限问题不可靠无限重试解决。</td></tr>
+<tr><td data-col="检查范围">工作环境</td><td data-col="检查编号与触发含义">#19 工位文件与项目导航；#20 技能冲突、复审和停用；#21 已启用插件自查。</td><td data-col="收到以后先做什么">由归属人核对文件、替代技能、依赖和插件输出。检查入口存在不表示已装所有插件。</td></tr></tbody></table>
+<figure>
+<div class="flow"><div>发现 open<span>追加审计记录</span></div><div>汇总 pending<span>供总管接手</span></div><div>处置 handled<span>记录人、时间与证据</span></div><div>复发 reopened<span>重新进入关注范围</span></div></div><figcaption>同一问题持续存在时不应反复当成新问题。处置后再发生，应重新打开。</figcaption></figure>
+<p><code>workbench/patrol-log.md</code> 留历史，<code>patrol-state.json</code> 记处理状态，<code>patrol-pending.md</code> 是可重建待办快照。解决根因后按流程标明处理人和时间；只改快照会被重建。不要靠删除日志消除风险。</p>
+<p>info 供整理，warn 要跟进，critical 优先打扰（升级信箱）。当前普通勿扰时段可压低 warn/info，critical 例外；服务层 <code>away_mode</code> 另行控制实时提醒，不等于关闭全部渠道，更不等于授权代决策。默认每日 09:00 摘要重提未处理项，须服务运行、通知配置及系统条件允许。</p>
+<div class="call "><strong>机器也会误判</strong>曾尝试从知识说明的自由文本里找“提到却不存在的目录”，结果连反例和兄弟目录都算进去。现在这类检查留作手动诊断。类似地，巡检预演也不应当成绝对只读环境：基线等运行状态可能落盘。</div>
+<div class="source"><b>核对依据　</b><code>opc_schema.py</code>：PATROL_CHECKS · <code>opc_patrol.py</code> · <code>opc_service.py</code> · <code>opc.toml</code> 的 patrol、service、knowledge</div></section>
+
+<section id="sync"><div class="eyebrow">16　/　外部协作与冲突</div>
+<h2><a href="#sync">本地已经完成，飞书为什么还没改？</a></h2>
+<p class="intro">协作有三件不同的事：看见外部记录，判断哪边有权改变它，把获准的变化写回并核实。把这三步混成“同步”，最容易误报成功。</p>
+<figure class=""><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="外部协作的数据方向。桥接层把工单字段读入内核；远端内容不会沿这条线直接改写原工单。" viewBox="0 0 820 256"><defs><marker id="arr256" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#417571"/></marker></defs><path d="M218 65H294" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr256)"/><path d="M518 52H595" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr256)"/><path d="M599 83H522" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr256)"/><path d="M408 98V154" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr256)"/><path d="M518 191H595" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr256)"/><rect x="20" y="32" width="198" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="119.0" y="59" font-size="17" font-weight="650">本地 task.md</text><text x="119.0" y="81" font-size="14">只导入六项字段</text></g><rect x="298" y="32" width="220" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="408.0" y="59" font-size="17" font-weight="650">对账内核</text><text x="408.0" y="81" font-size="14">绑定、字段归属、检查点</text></g><rect x="599" y="32" width="201" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="699.5" y="59" font-size="17" font-weight="650">外部连接器</text><text x="699.5" y="81" font-size="14">读取或获准的单条更新</text></g><rect x="298" y="158" width="220" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="408.0" y="185" font-size="17" font-weight="650">影子和事件记录</text><text x="408.0" y="207" font-size="14">冲突、删除、重试</text></g><rect x="599" y="158" width="201" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="699.5" y="185" font-size="17" font-weight="650">驾驶舱与巡检</text><text x="699.5" y="207" font-size="14">显示结果，等待处置</text></g><text x="558" y="39" fill="#417571" font-size="14" text-anchor="middle">按策略</text><text x="558" y="107" fill="#417571" font-size="14" text-anchor="middle">再读取</text></svg></div><figcaption>外部协作的数据方向。桥接层把工单字段读入内核；远端内容不会沿这条线直接改写原工单。</figcaption></figure>
+<p><code>binding</code> 用稳定的本地编号、外部应用/表/记录或文档 ID 确定对象，不能只比标题。<code>authority</code> 说明字段听哪一方，检查点记录上次对齐的基准。<code>shadow</code> 是便于观察的标准化影子，不是新建的一份本地工单。</p>
+<p>桥接只把标题、状态、负责人、项目、截止日、优先级读入内核，不回写原始 <code>task.md</code>。<code>FieldPolicy</code> 的默认权威是 local，未单独声明不代表天然只读。必须另查绑定方向、连接器能力、写入白名单和授权。</p>
+<figure class="demo"><div class="switch"><button>单侧变化</button><button>双方冲突</button><button>删除</button><button>部分成功</button></div><div aria-live="polite">
+<div class="scene">
+<h3>本地延期一天</h3><dl><div><dt>本地 / 外部</dt><dd>17 日 / 16 日。</dd></div><div><dt>怎样判读</dt><dd>只有本地变，满足条件才可能向外更新。</dd></div><div><dt>下一步</dt><dd>先核对获批延期，再查实际回读；不能拿本地截图作远端证明。</dd></div></dl></div>
+<div class="scene">
+<h3>两边决定了不同日期</h3><dl><div><dt>本地 / 外部</dt><dd>17 日 / 18 日。</dd></div><div><dt>怎样判读</dt><dd>同一字段相对检查点双方都改且不相同，记录 conflict，停止覆盖。</dd></div><div><dt>下一步</dt><dd>展示两边证据和原约定，请负责人定日期，修正权威记录再核验。</dd></div></dl></div>
+<div class="scene">
+<h3>一方找不到了</h3><dl><div><dt>本地 / 外部</dt><dd>本地仍在，外部确认已删。</dd></div><div><dt>怎样判读</dt><dd>保留 tombstone（删除标记）待确认，不能直接级联删除。</dd></div><div><dt>下一步</dt><dd>排除权限变化、挪位和临时故障，再决定恢复还是解绑。</dd></div></dl></div>
+<div class="scene">
+<h3>本地有新批次，外部未成功</h3><dl><div><dt>本地 / 外部</dt><dd><code>ok: true</code>，<code>partial: true</code>，<code>integration_ok: false</code>。</dd></div><div><dt>怎样判读</dt><dd>本地生成正常，外部对账仍有问题。</dd></div><div><dt>下一步</dt><dd>读 integration_error、事件和实际记录；若第一次写入结果不明，先回读再决定是否重试。</dd></div></dl></div></div><figcaption>对照实验：上次对齐的截止日为 12 月 16 日；示意采用本地负责截止日的可写绑定。</figcaption></figure>
+<h3>连接器实际能做到哪里</h3>
+<p>飞书适配器支持多维表格分页与单条读取、白名单字段的有限单条更新，Wiki/DOCX 为只读。单表锁内先回读，再用字段内容哈希比较预期版本；比较后到写入之间仍可能有第三方修改，不等价于平台提供的强条件写。不要由此推断支持批量编辑、删除、建字段、改权限或所有协作平台。</p>
+<p>公司 <code>.opc-sync/</code> 下 <code>state.json</code> 记状态，<code>events.jsonl</code> 记尝试与结果，<code>projection.json</code> 供展示。按幂等标识和版本控制重复尝试；暂时错误可有限重试，认证、校验、永久错误或版本冲突要先查原因。不能保证重复执行只生效一次的写操作，结果不明时先回读，不能盲目重试。技能里描述的另行授权人工步骤，不等于连接器有相应能力。验收写回要留记录 ID、核对时间与实际版本。凭据不进业务文件或公开材料。</p>
+<div class="call "><strong>个人工作台是另一种入口</strong>例如 C001 的个人助理维护入口和导航，专业岗接办时按记录 ID 与父子路径重读原条目。用户可能已直接修改。能看页面、能读源库、获准写入、写后核实、有持续监控，是五项不同证据。详见<a href="USER_GUIDE_v2.html#external">接办话术</a>。</div>
+<div class="source"><b>核对依据　</b><code>opc_integrations.py</code> · <code>opc_integration_bridge.py</code> · <code>opc_sync.py</code> · <code>integrations/feishu.py</code>、<code>integrations/feishu_connector.py</code>、<code>integrations/feishu_knowledge_connector.py</code></div></section>
+
+<section id="grow"><div class="eyebrow">17　/　新公司与员工迁移</div>
+<h2><a href="#grow">复制一家公司，哪些东西不该跟着走？</a></h2>
+<p class="intro">组织根保留共用机制，母版保留可复用的骨架，公司实例记自己的业务。新建一家公司的目标是继承工作方式，而不是继承另一家公司的客户、历史和授权。</p>
+<figure>
+<div class="flow"><div>问卷与预演<span>确认名称、业务域</span></div><div>填充母版<span>编号、占位内容</span></div><div>登记与装配<span>配置、锚、规则</span></div><div>验收<span>索引、看板、钩子、校验</span></div></div><figcaption>建司不是复制整座工作仓。先预演，实际落地要确认名称、业务边界、职责和影响范围。</figcaption></figure>
+<pre>python3 opc.py init --name 演示公司 --dry-run</pre>
+<p><code>create-company</code> 提供建司流程，<code>company-template/</code> 是母版，<code>opc_init.py</code> 执行装配。填充或登记失败有清理路径；后续生成、安装或校验失败时公司可能已登记。先查目录和配置再处理，不盲目重跑。新公司还需核对成员、可用岗位、服务租户和本机授权。</p>
+<p>模板和实例不是实时双向复制。指定的纪律技能从实例单向更新母版，先用 <code>--sync-skills --dry-run</code> 看影响；<code>diff-template</code> 按规则和差异白名单区分有意定制与漂移。运行锁不代表模板差异，依赖锁文件却需要比较。</p>
+<h3>员工包搬能力，实例留现场</h3>
+<table><thead>
+<tr><th>环节</th><th>可以复用的 Profile</th><th>不能忽略的边界</th></tr></thead><tbody>
+<tr><td data-col="环节">提炼 distill</td><td data-col="可以复用的 Profile">从经历中提候选经验，经人勾选才收入 lessons。</td><td data-col="不能忽略的边界">不要把整段私有对话、客户原件当作可搬运经验。</td></tr>
+<tr><td data-col="环节">扫描与打包 scan / pack</td><td data-col="可以复用的 Profile">可带人设、流程、技能、标为 portable 的知识、获准经验和去实例化运行配置。</td><td data-col="不能忽略的边界">私有记忆、工作区、项目归属不搬。密钥硬拦；可脱敏内容仅在包内处理。链接和编号提示也须人工看。</td></tr>
+<tr><td data-col="环节">安装 install</td><td data-col="可以复用的 Profile">先核包与哈希，在目标公司分配新 ID、登记岗位、重建身份。</td><td data-col="不能忽略的边界">重新确认工具、目录、团队、项目与权限；同一个角色不等于同一个身份。</td></tr>
+<tr><td data-col="环节">升级 upgrade</td><td data-col="可以复用的 Profile">比较包版本与落地文件，只升级能力部分。</td><td data-col="不能忽略的边界">本地改过的文件不强覆，新版以 <code>.upgrade-new</code> 旁放，人工比较后合入。实例历史不随升级清空。</td></tr></tbody></table>
+<p>退场也分层：项目结项停止自动路由，历史成果保留指针；被替代的交付标明新版本；运行记录按 <code>runs_keep_days</code> 清理不等于删除项目进度。需要删除、外发或改结构时先给影响清单并取得授权。</p>
+<div class="source"><b>核对依据　</b><code>opc_init.py</code> · <code>opc_employee.py</code> · <code>opc_build.py</code> · <code>template-diff-allowlist.md</code> · <code>FILES.md</code></div></section>
+
+<section id="privacy"><div class="eyebrow">18　/　隐私、发布和恢复</div>
+<h2><a href="#privacy">今天删了客户文件，为什么仍不能公开仓库？</a></h2>
+<p class="intro">删除当前副本的一份资料，不会让它从过去的提交里消失。公开分享一套机制、保存完整工作历史、交付一个员工包，是三条不同的路径。</p>
+<figure>
+<div class="flow"><div>工作仓库<span>保留完整历史</span></div><div>临时克隆<span>逐段路径与实体 ID 过滤</span></div><div>历史复检<span>逐树扫描、引用校验</span></div><div>人工审核<span>内容和授权另核</span></div></div><figcaption>公开构建默认为离线检查。任何上传都要另行批准，工作仓库不能直推公开目标。</figcaption></figure>
+<p><code>.gitignore</code> 管新增跟踪，不清洗已经存在的历史。共享隐私策略识别任意层级的受限目录、已声明私有实体和 <code>.opc-private-paths.txt</code> 附加路径；员工项目改过名仍按 ID 判断。私有成员名单、过程材料等不公开，合成回归例外以策略明示为准。</p>
+<p>过滤公开 main 全历史时对作者和提交消息做中性化处理，复查历史树，并重建命名空间运行引用检查。路径过滤识别不了一份公开说明里的敏感段落，仍须审内容。离线预览包含的未提交修复不能直接上传。</p>
+<table><thead>
+<tr><th>意图</th><th>必须另核的证据</th></tr></thead><tbody>
+<tr><td data-col="意图">准备上传公开版本</td><td data-col="必须另核的证据">需要明确批准、已提交且干净的 main、经审核的构建与唯一公开目标。上传以前观测的远端版本为条件，若其间有人更新则拒绝覆盖。历史已改写，协作者需协调同步。</td></tr>
+<tr><td data-col="意图">保留完整私有资料</td><td data-col="必须另核的证据">不能从远程名字推断可见性。确认实际私有目标和登记地址一致；没有合适目标时，获准的仓库外版本化副本要覆盖未提交资料和历史，校验哈希与恢复结果。本机同盘不是异地保护。</td></tr>
+<tr><td data-col="意图">恢复或处置异常</td><td data-col="必须另核的证据">缺席声明不是备份。恢复原始目录后复核链接和代表性交付。若凭据已经泄露，清理历史不替代撤销或轮换。</td></tr></tbody></table>
+<div class="call warn"><strong>三件事都不构成发布许可</strong>测试通过、验收通过、公开构建校验通过，都不自动授权上线或上传。涉及发布、推送和备份先读公司执行标准，禁止直接推送工作仓到公开远程。</div>
+<div class="source"><b>核对依据　</b><code>opc_privacy.py</code> · <code>opc_publish.py</code> · <code>opc://company:C001/skill/privacy-publish</code></div></section>
+
+<section id="design"><div class="eyebrow">19　/　设计取舍与实践教训</div>
+<h2><a href="#design">哪些巧思值得借，哪些不能照搬？</a></h2>
+<p class="intro">下面是理解 OPC 的工程类比。每一行都对应一个具体问题，并指出这种做法到哪里就不再适用。</p>
+<table><thead>
+<tr><th>问题与借鉴</th><th>在 OPC 中具体怎样用</th><th>付出的代价或边界</th></tr></thead><tbody>
+<tr><td data-col="问题与借鉴">同一事实四份版本：单一真相 SSOT 与读写分离 CQRS</td><td data-col="在 OPC 中具体怎样用">写工单，物化出不同视角。读视图损坏可以重建。</td><td data-col="付出的代价或边界">读到的是一轮结果，可能滞后；事件日志也不等于整个系统采用事件溯源。</td></tr>
+<tr><td data-col="问题与借鉴">换目录就断链：DNS、虚拟地址映射</td><td data-col="在 OPC 中具体怎样用">稳定 ID 先解析，再映射到具体目录。</td><td data-col="付出的代价或边界">多一层解析与校验，不能靠目录名表达权限。</td></tr>
+<tr><td data-col="问题与借鉴">不同公司反复写程序：依赖倒置 DIP</td><td data-col="在 OPC 中具体怎样用">共享读取器解析字段；同步内核依赖连接器契约，平台细节留给适配器。</td><td data-col="付出的代价或边界">适配器只承诺已实现能力；一个平台能读写不代表另一个也能。</td></tr>
+<tr><td data-col="问题与借鉴">上下文不够：缓存与按需加载</td><td data-col="在 OPC 中具体怎样用">只在索引中保留发现线索，使用时读正文。同一方法优先只存差异。</td><td data-col="付出的代价或边界">需要维护摘要、触发词、索引和来源；过期摘要会选错方法。</td></tr>
+<tr><td data-col="问题与借鉴">写一半中断：写前日志 WAL 的思路</td><td data-col="在 OPC 中具体怎样用">跨文件上浮先记录预期变化和哈希，单文件用原子替换，读改写加锁。</td><td data-col="付出的代价或边界">只在有日志的流程里能按它恢复，不是全局数据库事务。</td></tr>
+<tr><td data-col="问题与借鉴">变化频繁：Kubernetes 控制器的对账思路</td><td data-col="在 OPC 中具体怎样用">观察输入，把当前情况与约定比较，允许重复生成，差异交人判断。</td><td data-col="付出的代价或边界">自动发现不是自动决策，更不表示存在集群或全天候 AI 员工。</td></tr>
+<tr><td data-col="问题与借鉴">口头规则难追溯：GitOps 与策略即代码</td><td data-col="在 OPC 中具体怎样用">规范、生成指纹、差异检查、提交门禁让规则变动能追踪。</td><td data-col="付出的代价或边界">通过检查只说明满足对应条件，不能推出内容正确、业务获批或隐私无风险。</td></tr></tbody></table>
+<h3>哪些是明确记载的借鉴？</h3>
+<p>上表是帮助理解机制的类比。项目原则还点明了两组来源：P27–P29 来自<a href="research/multica-调研报告.html">仓库里的 Multica 调研</a>。借的是让宿主执行、把成果停在待审、让周期任务发现问题的思路，不是照搬实现。</p>
+<p>P33 把查知识比作查 CPU 缓存：就近逐层查，命中合适答案即停；借 OverlayFS 的写时复制，只记录本层差异；借 DNS 的有效期提醒复审。文档分类借鉴 Diátaxis，在本库落为方法、参考、案例、术语四类（<code>method</code>、<code>reference</code>、<code>case</code>、<code>glossary</code>），标签用受控词表统一。</p>
+<div class="call "><strong>类比到这里就得停</strong>缓存丢了可以重建，知识原件未必能重建。所以冷门条目不自动删，到期不等于失效，上浮不能自动把个人记录公开给公司。</div>
+<h3>从三个实际问题反推验收办法</h3>
+<table><thead>
+<tr><th>观察到的现象</th><th>容易得出的错误结论</th><th>更有用的验证</th></tr></thead><tbody>
+<tr><td data-col="观察到的现象">另一个副本仍在提供看板</td><td data-col="容易得出的错误结论">端口通，说明这份仓库是最新。</td><td data-col="更有用的验证">对比根身份、公司和一条已知工单的具体字段，不只看健康页。</td></tr>
+<tr><td data-col="观察到的现象">一组告警重复出现</td><td data-col="容易得出的错误结论">弹得多就一定问题更多。</td><td data-col="更有用的验证">对照对象和发现类型，区分持续未结、新增和处理后复发。</td></tr>
+<tr><td data-col="观察到的现象">整批员工突然显示未登记</td><td data-col="容易得出的错误结论">先让每个人重新填花名册。</td><td data-col="更有用的验证">先查锚路径和物理路径是否比较了同一真实位置，再抽查一人和一队。</td></tr></tbody></table>
+<p>这些教训有一个共同点：从错误的界面现象出发，曾经很容易去改正确的源数据。有效的排查顺序是身份、来源、投影、展示，最后才是业务修订。</p>
+<div class="source"><b>核对依据　</b><code>PRINCIPLES.md</code> · <code>MECHANISM_PLAN.md</code> · <code>companies/C001/knowledge/practice-log.md</code>（实例实践记录）</div></section>
+
+<section id="map"><div class="eyebrow">20　/　原则、决策与命令索引</div>
+<h2><a href="#map">想核实一项说法，从哪里继续？</a></h2>
+<p class="intro">先区分规范要求、设计记录、当前实现和运行证据。例如早期决策用纯 ID 讨论命名，今天目录可带说明后缀。应沿用稳定 ID 的意图，按当前解析器定位。</p>
+<table><thead>
+<tr><th>原则索引</th><th>回到哪一章</th><th>要核实的设计问题</th></tr></thead><tbody>
+<tr><td data-col="原则索引">P1–P5</td><td data-col="回到哪一章"><a href="#objects">组织与事实</a>、<a href="#views">看板</a></td><td data-col="要核实的设计问题">文件、单一出处、模块职责、单向生成、用引用表达归属。</td></tr>
+<tr><td data-col="原则索引">P6–P10</td><td data-col="回到哪一章"><a href="#skills">制度与技能</a></td><td data-col="要核实的设计问题">分层、身份解耦、流程编排、自包含、平台披露边界。</td></tr>
+<tr><td data-col="原则索引">P11–P16</td><td data-col="回到哪一章"><a href="#concurrency">恢复</a>、<a href="#service">服务</a></td><td data-col="要核实的设计问题">异常可见、原子写、轻依赖、先定契约、统一格式、改动必测并清理测试痕迹。</td></tr>
+<tr><td data-col="原则索引">P17–P24</td><td data-col="回到哪一章"><a href="USER_GUIDE_v2.html#brief">澄清</a>、<a href="#walk">验收</a></td><td data-col="要核实的设计问题">调研先行、逐问存档、偏好与正确性分开、领地、根因、自审与用户验收、诚实说明不确定、可逆变更。</td></tr>
+<tr><td data-col="原则索引">P25–P29</td><td data-col="回到哪一章"><a href="#address">地址</a>、<a href="#run">运行</a>、<a href="#patrol">巡检</a></td><td data-col="要核实的设计问题">共享读取器、稳定引用、宿主中立、审批门、只发现不代决策。</td></tr>
+<tr><td data-col="原则索引">P30–P33</td><td data-col="回到哪一章"><a href="#boot">平台</a>、<a href="#knowledge">知识</a></td><td data-col="要核实的设计问题">三系统兼容、内容放对层、机制变化同步讲解、知识分层按需加载。</td></tr></tbody></table>
+<details><summary>设计决策 #1 至 #19：问题去向</summary>
+<table><thead>
+<tr><th>历史决策</th><th>定位</th></tr></thead><tbody>
+<tr><td data-col="历史决策">#1、#2、#3、#4、#5、#6</td><td data-col="定位">总管承担需求澄清；工位卡隔离并发；前置限制开工；推拉认领；父子单拆分；冷热归档。见第 8–11 章及用户手册。</td></tr>
+<tr><td data-col="历史决策">#7、#8、#9、#10</td><td data-col="定位">制度与能力边界、三级流程与 lead、目录说明与结构检查、母版建司。见第 2、7、17 章。</td></tr>
+<tr><td data-col="历史决策">#11、#12、#13、#14</td><td data-col="定位">双入口与领地、预留号、项目知识与公共知识、总管判断归属。见第 5、11、12 章。</td></tr>
+<tr><td data-col="历史决策">#15、#16、#17</td><td data-col="定位">引用、扩展或分叉；义务与技巧分层；编号和显示名解耦。见第 3、7 章。</td></tr>
+<tr><td data-col="历史决策">#18、#19</td><td data-col="定位">常驻服务承担调度；三级知识结构与防过时措施。见第 12–15 章。</td></tr></tbody></table></details>
+<h3>命令按目的查，不是一串要依次执行的步骤</h3>
+<table><thead>
+<tr><th>用途</th><th><code>python3 opc.py</code> 后的子命令</th><th>注意</th></tr></thead><tbody>
+<tr><td data-col="用途">查环境和定位</td><td data-col="python3 opc.py  后的子命令"><code>help</code>、<code>resolve</code>、<code>check</code>、<code>doctor</code></td><td data-col="注意">前三者用于查询与检查；doctor 可自愈。能指定公司时显式写明，默认推断可能取第一家。</td></tr>
+<tr><td data-col="用途">装配与变更</td><td data-col="python3 opc.py  后的子命令"><code>bootstrap</code>、<code>hooks</code>、<code>build</code>、<code>plugin</code>、<code>rename</code>、<code>diff-template</code></td><td data-col="注意">区分查询、预演和写入。安装配置、改名、启停插件先看影响。</td></tr>
+<tr><td data-col="用途">接活与留痕</td><td data-col="python3 opc.py  后的子命令"><code>start</code>、<code>finish</code>、<code>ask</code>、<code>ticket</code>、<code>append</code></td><td data-col="注意">开收工会变更会话记录；先用 ask 的 <code>--plan</code> 理解路由。角色权限独立核对。</td></tr>
+<tr><td data-col="用途">观察与验证</td><td data-col="python3 opc.py  后的子命令"><code>service</code>、<code>boards</code>、<code>patrol</code>、<code>selftest</code></td><td data-col="注意">启动服务、重算、巡检、模块自测各有不同副作用。验证当前数据用对应生成器的 <code>--verify</code>。</td></tr>
+<tr><td data-col="用途">整理和治理</td><td data-col="python3 opc.py  后的子命令"><code>index</code>、<code>kb-audit</code>、<code>promote</code>、<code>skill-conflicts</code></td><td data-col="注意">索引是生成物；真正上浮前要核权属、旧引用和审批。</td></tr>
+<tr><td data-col="用途">新增和迁移</td><td data-col="python3 opc.py  后的子命令"><code>init</code>、<code>employee</code>、<code>members</code></td><td data-col="注意">分别影响公司、岗位能力和人类成员。私有信息不得复制进公开材料。</td></tr></tbody></table>
+<details><summary>C001 的九项公司技能分别解决什么？</summary>
+<table><thead>
+<tr><th>查什么</th><th>技能名与用途</th></tr></thead><tbody>
+<tr><td data-col="查什么">日常协作</td><td data-col="技能名与用途"><code>employee-base</code> 开收工与行为；<code>concurrent-work</code> 多会话写权；<code>worklog-discipline</code> 个人记录。</td></tr>
+<tr><td data-col="查什么">推进与复查</td><td data-col="技能名与用途"><code>ticket-system</code> 建单、移交和验收；<code>patrol</code> 巡检处置；<code>knowledge-base</code> 知识整理与上浮。</td></tr>
+<tr><td data-col="查什么">外部与隐私</td><td data-col="技能名与用途"><code>feishu-bitable</code> 表格记录；<code>feishu-knowledge</code> 文档与知识空间；<code>privacy-publish</code> 隔离公开材料、复查发布边界。</td></tr></tbody></table>
+<p>查看 <code>companies/C001/skills/</code> 下对应的 <code>SKILL.md</code>。技能写的是操作纪律，连接器能做什么还要核实现有代码、配置和授权。</p></details>
+<p>继续阅读：<a href="README.md">初始化与命令</a> · <a href="PRINCIPLES.md">原则原文</a> · <a href="MECHANISM_PLAN.md">历史设计</a> · <a href="AGENT_ECOSYSTEM.md">平台接入</a> · <a href="MAINTAINER.md">维护者入口</a>。本册的数字与能力说明针对本版仓库；私有资料、未启用插件和外部平台的实际权限必须在所属环境另核。</p>
+<div class="source"><b>核对依据　</b><code>PRINCIPLES.md</code> · <code>MECHANISM_PLAN.md</code> · <code>opc.py</code> 的 COMMANDS 和特殊入口 · <code>companies/C001/skills/INDEX.md</code></div></section>
+<footer><a href="#top" class="jump">回到开头 ↑</a>OPC 系统指南　·　v2　·　2026-12-18　·　编写 Codex<br>本版按官网改版案例重编，补入分支演示、核验方法和自动化边界。原版另存。<br>页面可离线阅读，示例均为模拟，不会调用服务、创建工单或写入业务数据。</footer></main></div>
+<script>const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];const menu=q('#menu'),side=q('aside'),links=all('nav a'),sections=all('section'),inp=q('input');function toggle(on){side.classList.toggle('open',on);menu.setAttribute('aria-expanded',on)}menu.onclick=()=>toggle(!side.classList.contains('open'));links.forEach(a=>a.onclick=()=>toggle(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'){toggle(false);inp.value='';filter()}});function filter(){let k=inp.value.toLowerCase().trim();links.forEach((a,i)=>a.hidden=!sections[i].textContent.toLowerCase().includes(k));q('#empty').hidden=links.some(a=>!a.hidden)}inp.oninput=filter;function track(){let i=sections.reduce((j,s,i)=>s.getBoundingClientRect().top<140?i:j,-1);links.forEach((a,j)=>a.classList.toggle('active',i===j));q('progress').value=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)}window.addEventListener('scroll',track,{passive:true});track();all('.demo').forEach(f=>{let b=all('.switch button',f),s=all('.scene',f);function pick(n){b.forEach((x,i)=>{x.setAttribute('aria-pressed',i===n);s[i].hidden=i!==n})}b.forEach((x,i)=>x.onclick=()=>pick(i));pick(0)});all('blockquote').forEach(t=>{let btn=document.createElement('button'),text=t.textContent;btn.textContent='复制这段话';btn.onclick=async()=>{try{await navigator.clipboard.writeText(text);btn.textContent='已复制'}catch{let r=document.createRange();r.selectNodeContents(t.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='已选中，请手动复制'}};t.append(btn)});let closed=[];window.onbeforeprint=()=>{closed=all('details:not([open])');closed.forEach(d=>d.open=true)};window.onafterprint=()=>closed.forEach(d=>d.open=false);</script></body></html>

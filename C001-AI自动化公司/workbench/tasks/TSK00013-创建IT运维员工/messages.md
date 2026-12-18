@@ -8,3 +8,8 @@
 - 实际在线API显示15名员工；E0014为IT运维、在职、公司直属、registered=true；看板warnings为空。
 - 工单推进review，执行工作已交付，等待用户验收；worklog保持进行中以符合在途双账约定，未自审自批。
 - [lesson: 新员工沿用权威模板，外部资料原位链接接入；先验证实际API登记，再报告创建成功。] (2026-11-09)
+
+## 2026-12-18 用户验收
+- 已核对 E0014 IT运维员工目录、persona.md、workflow.md、IT 运维技能、memory/knowledge 入口、employee.toml、AGENTS.md 与 CLAUDE.md。
+- 已核对 roster 登记、公司直属关系，以及 workspace/operations-source/ 本机链接目标可读。
+- 用户确认创建完成，TSK00013 验收通过，工单置为 done；同步将对应 worklog 条目标记为已完成。

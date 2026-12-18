@@ -1,0 +1,230 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPC 用户手册 · 用 OPC 派活、跟进与验收</title><style>*{box-sizing:border-box}html{scroll-padding-top:78px}body{margin:0;color:#182d37;background:#faf9f4;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}body,button,input{font-family:inherit}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}a{color:#086760;text-underline-offset:4px}button,summary{cursor:pointer}button,input{font-size:14px}button{background:white;border:1px solid #bdcec8;border-radius:5px;padding:8px 12px;color:#185b56}button:hover,button[aria-pressed=true]{background:#075b54;color:white}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d48329}header{position:sticky;top:0;z-index:10;background:#15333b;color:#fff}header>div,.layout{max-width:1240px;margin:auto;padding:0 34px;display:flex;align-items:center;gap:25px}header>div{height:62px}header a{color:white;text-decoration:none;font-size:14px}header a:first-child{font:bold 21px/1.2 Helvetica,Arial,sans-serif;letter-spacing:2px;margin-right:auto}header b{font-weight:500;color:#f5ca87;border-bottom:2px solid;padding-bottom:4px;font-size:14px}header button{color:white;background:transparent;border-color:#5d797c;padding:5px 9px}progress{position:absolute;bottom:-2px;height:3px;width:100%;border:none;appearance:none;background:transparent}progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:#d39948}.layout{display:grid;grid-template-columns:226px minmax(0,1fr);align-items:start;gap:clamp(32px,5vw,75px)}aside{position:sticky;top:78px;max-height:calc(100vh - 90px);overflow:auto;padding:12px 4px 24px}aside strong,.eyebrow,.source,figcaption,footer,small{font-size:13px;color:#51686a}aside input{width:100%;border:1px solid #b9c9c4;background:#fff;padding:11px;margin:9px 0;border-radius:4px}nav a{display:flex;gap:11px;align-items:baseline;padding:5px 7px;color:#364e52;text-decoration:none;font-size:14px;line-height:1.7;border-left:2px solid transparent}nav i{font:12px monospace;color:#687e7d}nav a.active,nav a:hover{border-color:#08766a;background:#e1efe8;color:#065b52}main{min-width:0;max-width:890px;padding-bottom:80px}.cover{padding:58px 0 24px}.eyebrow{font-weight:700;letter-spacing:2px;color:#087066}h1,h2,h3{line-height:1.36;letter-spacing:-.03em;margin:0}h1{font-size:clamp(32px,4vw,51px);margin:13px 0 18px}h2{font-size:clamp(24px,2.55vw,32px);margin:9px 0 14px}h3{font-size:20px;margin:28px 0 10px}p{margin:10px 0}p.intro{font-size:18px;line-height:1.8;color:#324e54}.cover .intro{max-width:760px}.routes{display:flex;gap:12px 22px;flex-wrap:wrap;font-size:14px;margin-top:21px}.routes a{font-weight:600}.routes a:after{content:' ↗'}section{padding:39px 0 43px;border-top:1px solid #b3c6c1}h2 a{color:inherit;text-decoration:none}figure{margin:24px 0;background:white;border:1px solid #d1ded8;border-radius:8px;overflow:hidden}figcaption{border-top:1px solid #e1e6df;padding:11px 17px}figure svg{display:block;width:100%;height:auto}figure svg text{font-family:inherit}figure.dark{background:#173c43;border:none}figure.dark figcaption{color:#d0e5df;border-color:#365961}.scroll{overflow:auto}figure svg{min-width:645px}.flow{display:flex;padding:23px 16px;align-items:stretch;gap:20px}.flow div{position:relative;background:#e3f1e9;flex:1;text-align:center;padding:15px 6px;border-radius:4px;color:#075950;font-weight:650;line-height:1.55}.flow div:last-child{background:#fff0d9;color:#814517}.flow div+div:before{position:absolute;left:-19px;top:calc(50% - 13px);content:'→';color:#4e7978}.flow span{display:block;color:#405755;font-weight:400;font-size:13px;margin-top:6px}.call{background:#e5f1eb;border-left:4px solid #188177;margin:20px 0;padding:13px 19px}.warn{background:#fbedd9;border-color:#c5822b}.call strong{display:block;color:#12605c}.warn strong{color:#8f4d1b}.source{margin-top:23px;border-top:1px dotted #bdcfc9;padding-top:10px}.source b{color:#07665f}code,pre{font: .9em/1.65 ui-monospace,Consolas,monospace}code{color:#165f64;background:#e5eeea;border-radius:3px;padding:2px 4px;overflow-wrap:anywhere}pre{padding:17px 19px;white-space:pre-wrap;overflow-wrap:anywhere;background:#16363f;color:#f5f8ec;border-radius:6px;tab-size:2}table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.72;margin:18px 0;table-layout:auto;background:#fff}th,td{padding:11px 13px;border-bottom:1px solid #dbe4de;text-align:left;vertical-align:top}th{color:#fff;background:#254951;font-weight:500}td:first-child{font-weight:600;color:#165956;min-width:104px}tr:nth-child(even){background:#f0f4ee}details{margin:16px 0;border:1px solid #ccd9d4;padding:0 17px;background:#fff;border-radius:5px}details[open]{padding-bottom:12px}summary{color:#10625e;font-weight:650;padding:11px 0}ul,ol{padding-left:1.4em}li{margin:8px 0}blockquote{margin:15px 0;padding:15px 20px;background:#fff;border-left:3px solid #a66a26}blockquote button{display:block;margin:10px 0 0;font-size:13px;padding:4px 9px}.switch{padding:19px 19px 4px;display:flex;gap:7px;flex-wrap:wrap}.scene{padding:12px 19px 20px}.scene h3{margin:9px 0 10px}.scene dl{margin:0}.scene dl div{display:grid;grid-template-columns:154px minmax(0,1fr);column-gap:16px;padding:10px 0;border-top:1px solid #dee8e3}.scene dt{font-weight:650;color:#12605a}.scene dd{margin:0}.scene dl div:last-child{color:#8a4e17}.scene dl div:last-child dt{color:inherit}.scene p{margin-bottom:2px}.scene b{color:#106760}footer{padding:23px 0;border-top:1px solid #b4c5bf}#menu{display:none}[hidden]{display:none!important}.hint{font-size:13px;line-height:1.6;color:#506762}.jump{float:right;text-decoration:none;font-size:14px}#empty{font-size:14px;color:#914400}.hit{background:#ffdfa2} @media(max-width:900px){header>div,.layout{padding:0 20px;gap:14px}.layout{display:block}main{margin:auto}aside{display:none;position:fixed;z-index:8;top:61px;left:0;width:min(96%,365px);background:#faf9f4;box-shadow:0 12px 30px #102e3633;padding:15px 20px;max-height:calc(100dvh - 62px)}aside.open{display:block}#menu{display:block}.cover{padding:33px 0 20px}}@media(max-width:600px){header>div,.layout{padding:0 15px;gap:13px}header a,header b{font-size:13px}header>div{height:56px}header a:first-child{font-size:18px}header .print{display:none}body{font-size:15.5px}p.intro{font-size:16px}section{padding:28px 0}h3{font-size:18px}.flow{flex-direction:column;padding:15px;gap:19px}.flow div{padding:9px}.flow span{margin-top:1px}.flow div+div:before{content:'↓';left:calc(50% - 8px);top:-22px}.scene dl div{grid-template-columns:1fr;gap:3px}.scene,.switch{padding:13px}.switch{padding-bottom:0}.switch button{font-size:13px;padding:7px 8px}table,tbody,tr,td{display:block}tr{padding:8px 12px;border-top:1px solid #c7d6d0}td{padding:5px 0;border:0}td:not(:first-child):before{content:attr(data-col)'　';font-size:12px;color:#536c69;font-weight:600}td:first-child{font-size:16px}thead{display:none}figcaption{padding:10px 12px}.scroll:before{content:'左右滑动查看全图 →';display:block;font-size:12px;color:#5f7574;padding:8px 13px 0}.dark .scroll:before{color:#bddbd4}.eyebrow{font-size:12px}.routes{gap:7px 15px}pre{padding:13px}}@media print{body{background:white;font-size:10.4pt}header,aside,.switch,button,.jump,.routes,.scroll:before{display:none!important}.layout{display:block;padding:0}main{max-width:none}.cover,section{padding:15px 0}h2,h3,summary{break-after:avoid}figure:not(.demo),tr,pre,blockquote,.call,.scene{break-inside:avoid}.scene[hidden]{display:block!important}.scroll{overflow:visible}figure svg{min-width:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}table{font-size:9pt}details{border:none;padding:0}a{text-decoration:none;color:inherit}}.mock{padding:20px 24px}.mock strong{font-size:18px}.meter{background:#efdfbe;height:9px;border-radius:5px;overflow:hidden}.meter span{display:block;width:66.6667%;height:100%;background:#158477}.rows{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}.rows div{flex:1 1 170px;background:#e6f2e9;color:#175555;padding:10px}.rows div:last-child{background:#fff2d8;color:#8a5116}.rows b{float:right}</style><noscript><style>aside{display:block;position:static;max-height:none}.switch,header button,aside input{display:none}</style></noscript></head><body id="top"><header><div><a href="#top">OPC</a><a href="SYSTEM_GUIDE_v2.html">系统指南</a><b>用户手册</b><button id="menu" aria-expanded="false">目录</button><button class="print" onclick="print()">打印</button></div><progress value="0" max="1" aria-label="阅读进度"></progress></header><div class="layout">
+<aside><strong>本册目录　/　11 章</strong><input type="search" placeholder="输入关键词筛选章节" aria-label="筛选章节">
+<nav><a href="#try"><i>01</i>零安装练习</a><a href="#setup"><i>02</i>打开正确的工位</a><a href="#choose"><i>03</i>找谁、是否建单</a><a href="#brief"><i>04</i>说清目标与授权</a><a href="#case"><i>05</i>跟完一项官网改版</a><a href="#boards"><i>06</i>读看板、追进度</a><a href="#handover"><i>07</i>换会话、换人、改计划</a><a href="#review"><i>08</i>验收、返工与复盘</a><a href="#routine"><i>09</i>周期工作与提醒</a><a href="#external"><i>10</i>外部工作台与写回</a><a href="#help"><i>11</i>异常排查与求助</a></nav>
+<p id="empty" hidden>未找到对应章节。试试“工单”或“验收”。</p></aside><main><div class="cover"><div class="eyebrow">OPC　 /　 用户手册　 ·　 第 2 版</div>
+<h1>用 OPC 派活、跟进与验收</h1>
+<p class="intro">第一次接触 OPC？把它想成一个有分工、有记录的 AI 工作团队。你负责讲清目标、在关键处做选择、核对最终结果。先用一个不碰真实数据的例子试试。</p><div class="routes"><a href="#try">做一次模拟验收</a><a href="#setup">首次打开工位</a><a href="#brief">复制派活范例</a><a href="#boards">看懂进度</a><a href="#help">遇到问题</a></div></div>
+<section id="try"><div class="eyebrow">01　/　零安装练习</div>
+<h2><a href="#try">测试员说“通过了”，你会关单吗？</a></h2>
+<p class="intro">现在不用装软件，也不用打开真实工单。假设你要一份离线官网样页，规定“同一人连续点两次提交，只能产生一条模拟记录”。测试员交来的第一版只有一张“提交成功”截图。</p>
+<figure>
+<div class="flow"><div>你提目标<span>两次点击只新增一条</span></div><div>总管分派<span>文案、页面、测试</span></div><div>员工交回<span>页面、报告和记录</span></div><div>你来验收<span>证据足够吗？</span></div></div><figcaption>这是你和 OPC 的分工：你明确目标、决定例外、检查成果。总管和员工负责拆解与留证。</figcaption></figure>
+<figure class="demo"><div class="switch"><button>请补证据</button><button>通过并上线</button><button>再派一单</button></div><div aria-live="polite">
+<div class="scene">
+<h3>保留原单，要求补测</h3><dl><div><dt>这句话会造成什么结果</dt><dd>成功截图证明页面显示成功，但不知道后台有几条。</dd></div><div><dt>更好的下一步</dt><dd>要求同一页面版本、连续两次操作的时间、操作前后记录数和唯一新增编号。</dd></div></dl></div>
+<div class="scene">
+<h3>一次做了两个没有依据的决定</h3><dl><div><dt>这句话会造成什么结果</dt><dd>既没有证明没重复，也没有验证真实环境。</dd></div><div><dt>更好的下一步</dt><dd>把离线验收和生产发布分开，先补证据，再决定是否另开上线工作。</dd></div></dl></div>
+<div class="scene">
+<h3>容易出现两张单、两套结论</h3><dl><div><dt>这句话会造成什么结果</dt><dd>原来的验收条件没变，只是缺少证据。</dd></div><div><dt>更好的下一步</dt><dd>让原负责人回到同一张单，保留第一版，交第二版并标出变化。</dd></div></dl></div></div><figcaption>选一个你会说的答复，看看会发生什么。这里的选择只改变本页显示。</figcaption></figure>
+<h3>试着自己复核第二版</h3>
+<pre>离线样页 v2　同一模拟用户　同一次操作
+操作前　共 20 条模拟记录
+10:02:01.100　第一次点击
+10:02:01.280　第二次点击
+操作后　共 21 条模拟记录　唯一新增编号 DEMO-021</pre>
+<details><summary>查看判断：哪件事通过了？</summary>
+<p>21 减 20 等于 1，且两次操作、对象、版本及唯一新增编号对应。本次模拟用例可通过。它不能证明所有浏览器和网络条件都可靠，不能证明线上转化增长，更不能证明已经获准上线。</p>
+<p>下一问：定稿是否替换了示例文字，最终交付的是不是测试过的版本？这是整项需求的验收，不是测试员一个人的结论。</p></details>
+<div class="call "><strong>记住三句话</strong>接到了，不等于开工。员工做完了，不等于你验收了。本地显示成功，不等于外部已写回。遇到“好了”，追问是哪一步、哪份证据。</div></section>
+
+<section id="setup"><div class="eyebrow">02　/　打开正确的工位</div>
+<h2><a href="#setup">第一次用，先确认自己找对了人</a></h2>
+<p class="intro">已经有同事配好环境，就从第二步开始。只想理解系统，可以直接看<a href="#brief">派活范例</a>。本手册是独立网页，不会连接你的实际公司。</p>
+<h3>第一步 · 新电脑上，请维护者装配一次</h3>
+<p>需要一份可信的项目目录、受支持的 Python 和能打开本地工作区的 AI 工具。OPC 不自带模型或平台账号。下面在包含 <code>opc.toml</code> 和 <code>opc.py</code> 的组织根运行；Windows 通常将 python3 换为 python。</p>
+<pre>python3 opc_runtime.py
+python3 opc.py bootstrap
+python3 opc.py doctor</pre>
+<p>先看实际选用的 Python 是否不低于 3.11。自举会写本机配置、链接与钩子，重建索引和看板，通常还会注册并启动后台服务。仅在获准的机器上执行。已配置外部绑定的环境须先核对同步范围；不要为体验教程直接初始化生产副本。</p>
+<div class="call warn"><strong>看到什么才往下走</strong>自检应报告“初始化自检通过”。若有修复行，读清改了什么；若写着私有资料未挂载，相关文件仍不可访问。缺了本次工作所需资料就停下，请资料所有者恢复。</div>
+<h3>第二步 · 找到本公司总管</h3>
+<pre>python3 opc.py resolve opc://company:C001/employee/E0000</pre>
+<p>示例为 C001，换公司就替换公司编号。复制命令返回的实际目录，在 AI 工具里把它作为工作区打开，开始新会话。目录名通常还有岗位说明，不能只按 E0000 拼路径。也可以请管理员直接带你打开该目录。</p>
+<blockquote><span>先只核对环境：你属于哪家公司、岗位是什么、当前能读哪些项目资料？哪些工具没接通？不要创建业务工单、派发或对外操作。</span></blockquote>
+<p>期待听到公司编号、总管岗位、可用能力和缺项，而不是只回答“可以”。无自动钩子时请维护者按规范手动跑开工门禁和会话流程。新开工作区本身可能产生会话记录。</p>
+<h3>第三步 · 可选：做一次不启动员工的派工预演</h3>
+<pre>python3 opc.py ask --company C001 --to E0000 --plan &quot;只说明总管的职责，不建单&quot;</pre>
+<p>预期能看见拟派给 E0000、原因是点名、拟用工位和项目判断。没有确定项目也可能正常。这是路由计划，没有启动员工，不会给你真正的任务结果。首次真实任务从下面选入口。</p>
+<div class="source"><b>核对依据　</b>安装细节见 <a href="README.md">README</a> · <a href="SYSTEM_GUIDE_v2.html#boot">开工与平台差异</a></div></section>
+
+<section id="choose"><div class="eyebrow">03　/　找谁、是否建单</div>
+<h2><a href="#choose">先决定找谁，再决定要留多少记录</a></h2>
+<p class="intro">不确定负责人、涉及多个专业、需要公共规则或正式验收，默认找总管。已经明确某个员工能独立完成，可以直接找他。入口灵活，但转交、验收和授权标准相同。</p>
+<table><thead>
+<tr><th>你遇到的事情</th><th>优先找谁</th><th>第一句话可以这样说</th></tr></thead><tbody>
+<tr><td data-col="你遇到的事情">还没想清要解决什么</td><td data-col="优先找谁">总管或需求、售前岗位</td><td data-col="第一句话可以这样说">先梳理场景和验收条件，问我最影响选择的一个问题。</td></tr>
+<tr><td data-col="你遇到的事情">跨角色改版或项目延期</td><td data-col="优先找谁">总管或项目经理</td><td data-col="第一句话可以这样说">列出主责、依赖、最早能交的版本，以及需要我定的取舍。</td></tr>
+<tr><td data-col="你遇到的事情">某个页面、设计、代码、测试或内容</td><td data-col="优先找谁">对应专业员工，有多人协作就找团队负责人</td><td data-col="第一句话可以这样说">只处理指定版本和范围，完成后给我结果与依据。</td></tr>
+<tr><td data-col="你遇到的事情">长期跟踪或私人安排</td><td data-col="优先找谁">个人助理或对应负责人</td><td data-col="第一句话可以这样说">区分一次性任务和持续事务，说清下次如何检查，不要代我对外承诺。</td></tr></tbody></table>
+<p>这些是岗位举例，不保证每家公司都已配齐。查当前公司的花名册，确认在职、负责范围和项目。只说“请团队来做”并不表示全组已经并行开工。</p>
+<h3>选择工作方式</h3>
+<figure class="demo"><div class="switch"><button>只问一下</button><button>交一个小文件</button><button>需要交接或验收</button><button>反复要做</button></div><div aria-live="polite">
+<div class="scene">
+<h3>直聊问答</h3><dl><div><dt>举例</dt><dd>“为什么会重复提交？”</dd></div><div><dt>应该留下什么</dt><dd>答复、假设和证据。通常不自动记完整聊天。</dd></div><div><dt>你需要确认</dt><dd>如果结论以后要用，明确请对方保存出处。</dd></div></dl></div>
+<div class="scene">
+<h3>直聊小活</h3><dl><div><dt>举例</dt><dd>“把这三条已批准的标题整理成一页，供我自用。”</dd></div><div><dt>应该留下什么</dt><dd>文件位置和版本。获支持的回报可补工作记录，无回报则按纪律手记。</dd></div><div><dt>你需要确认</dt><dd>若需要正式审稿、跨会话跟进或交给别人，改走工单。</dd></div></dl></div>
+<div class="scene">
+<h3>正式工单</h3><dl><div><dt>举例</dt><dd>“周三交官网样页和复测报告，我来验收。”</dd></div><div><dt>应该留下什么</dt><dd>编号、负责人、截止日、交付物、依赖、验收条件。</dd></div><div><dt>你需要确认</dt><dd>谁实际开工，谁确认通过，原单在哪里。</dd></div></dl></div>
+<div class="scene">
+<h3>常设事务</h3><dl><div><dt>举例</dt><dd>“每周复查一次表单是否还能提交。”</dd></div><div><dt>应该留下什么</dt><dd>事务编号、节奏、责任人和最近一次工作记录。</dd></div><div><dt>你需要确认</dt><dd>监测记录的机制有没有启用，实际复查由谁做。</dd></div></dl></div></div><figcaption>点选最接近你的情形。如果一个问题后来变得需要正式验收，转入工单并引用原材料即可。</figcaption></figure>
+<p>直派需要建单时，由员工按公司预留号与登记流程处理。你不需要自编编号，也不要同时向总管和员工各建一张同样的单。</p>
+<div class="source"><b>核对依据　</b>原理：<a href="SYSTEM_GUIDE_v2.html#routing">怎样选人和判项目</a> · <a href="SYSTEM_GUIDE_v2.html#run">工牌怎样变成执行</a></div></section>
+
+<section id="brief"><div class="eyebrow">04　/　说清目标与授权</div>
+<h2><a href="#brief">把“官网做得好一点”改成可以验收的委托</a></h2>
+<p class="intro">说清使用者、目的、资料、交付、验收、期限和不许做的事。还不知道的地方直接标“待确认”，不用替员工编技术方案。</p>
+<h3>想先判断方案，只授权分析</h3>
+<blockquote><span>官网访客经常重复点提交。我想减少重复线索。先只分析现有资料，列出能证明和不能证明的事实，给两个可选范围、推荐理由和风险。一次问我一个关键问题。暂不建单、不改文件、不联系客户。</span></blockquote>
+<table><thead>
+<tr><th>总管追问</th><th>你的回答</th><th>为什么先问这个</th></tr></thead><tbody>
+<tr><td data-col="总管追问">想确认交互，还是要证明真实转化增长？</td><td data-col="你的回答">这轮只验离线交互，先不接生产。</td><td data-col="为什么先问这个">两者证据完全不同，没埋点不能承诺增长。</td></tr>
+<tr><td data-col="总管追问">用哪些资料？</td><td data-col="你的回答">三条卖点取自批准稿，表单用虚构数据。缺原件先报，不补造。</td><td data-col="为什么先问这个">能写出文案不等于事实得到批准。</td></tr>
+<tr><td data-col="总管追问">怎样算通过？</td><td data-col="你的回答">同一模拟用户连续点击两次只新增一条；报告要能复核。</td><td data-col="为什么先问这个">“看起来正常”无法检验重复写入。</td></tr></tbody></table>
+<h3>已经决定范围，再授权正式执行</h3>
+<blockquote><span>请把官网离线改版建成一项正式需求，拆出文案、页面、测试，给我父单号、负责人、前置和计划。请在约定日期 17:00 前交可打开的最终样页、三条卖点出处、复测报告，由我验收。模拟用户连续点击两次只能新增一条记录，报告附操作时间、版本和前后记录数。不得接入生产、使用客户数据、付费、外发或上线。缺资料先问。</span></blockquote>
+<p>发送前换成具体日期和时区。若这次只想看计划，删去建单和执行授权，改成“只给方案，等我确认”。复制按钮只把文字放进剪贴板，不发送。</p>
+<h3>换个行业：评估是否立项</h3>
+<blockquote><span>请把我指定的三份访谈整理成一页立项建议，给业务负责人看。每条结论附访谈出处，反例单列，分清事实和推断。给推荐方案、最大风险和下一步。先只交我审阅，不对客户发送。</span></blockquote>
+<div class="call "><strong>员工应该带方案回来</strong>能自行查证的不反复问。需要你判断时，先给结论和依据，再列选项、推荐、风险和唯一待决定的问题。涉及生产、跨岗位领地、结构调整、删除或覆盖、花钱、权限与外发时先停下等批准。</div>
+<div class="source"><b>核对依据　</b><code>CONDUCT.md</code> · <a href="SYSTEM_GUIDE_v2.html#tasks">拆单依据与字段示例</a></div></section>
+
+<section id="case"><div class="eyebrow">05　/　跟完一项官网改版</div>
+<h2><a href="#case">从收到编号到验收，沿着这一条线问</a></h2>
+<p class="intro">以下编号全是模拟数据。先看关系，再切换测试单的五个阶段。你随时可以返回上一阶段对照，不会触碰实际工单。</p>
+<figure class=""><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="依赖图　左侧连线表示同属一个需求。右侧箭头表示页面交付后，测试才具备开工条件。" viewBox="0 0 820 274"><defs><marker id="arr274" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#417571"/></marker></defs><path d="M204 136H250V59H297" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><path d="M250 136V204H297" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><path d="M250 136H698V167" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><path d="M515 204H597" fill="none" stroke="#417571" stroke-width="2" marker-end="url(#arr274)"/><rect x="24" y="103" width="180" height="66" rx="6" fill="#fff0cd"/><g text-anchor="middle" fill="#133e42"><text x="114.0" y="130" font-size="17" font-weight="650">父单 90000</text><text x="114.0" y="152" font-size="14">验收整个改版</text></g><rect x="301" y="26" width="214" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="408.0" y="53" font-size="17" font-weight="650">文案单 90001</text><text x="408.0" y="75" font-size="14">确认三条卖点与出处</text></g><rect x="301" y="171" width="214" height="66" rx="6" fill="#d6efe5"/><g text-anchor="middle" fill="#133e42"><text x="408.0" y="198" font-size="17" font-weight="650">页面单 90002</text><text x="408.0" y="220" font-size="14">使用约定的示例文字</text></g><rect x="601" y="171" width="194" height="66" rx="6" fill="#dfebf8"/><g text-anchor="middle" fill="#133e42"><text x="698.0" y="198" font-size="17" font-weight="650">测试单 90003</text><text x="698.0" y="220" font-size="14">验证表单行为</text></g><text x="403" y="118" fill="#417571" font-size="14" text-anchor="middle">三张子单都引用父单</text><text x="556" y="194" fill="#417571" font-size="14" text-anchor="middle">前置</text></svg></div><figcaption>依赖图　左侧连线表示同属一个需求。右侧箭头表示页面交付后，测试才具备开工条件。</figcaption></figure>
+<p>三张单同属一项需求。文案和页面可以并行，是因为页面约定先用示例文字。测试要等页面；文案定稿替换进去后，还要核对最终页面和复测版本。若示例文字会影响版式，就应调整依赖，让页面也等文案。</p>
+<figure class="demo"><div class="switch"><button>派工</button><button>阻塞</button><button>待验收</button><button>返工</button><button>验收</button></div><div aria-live="polite">
+<div class="scene">
+<h3>测试单已有计划，页面还没交付</h3><dl><div><dt>测试工单</dt><dd>TSK90003 待领，负责人是测试员，前置为页面单 TSK90002。</dd></div><div><dt>个人工作记录</dt><dd>计划中，关联 TSK90003。</dd></div><div><dt>可以核实的证据</dt><dd>负责人和计划记录都在，暂时没有测试结果。</dd></div><div><dt>你现在可以做什么</dt><dd>先看前置单。此时换人或重复建单都不能提前拿到页面。</dd></div></dl></div>
+<div class="scene">
+<h3>页面单已完成，测试环境却缺一项授权</h3><dl><div><dt>测试工单</dt><dd>测试员已开工，发现需授权后暂停，在沟通记录中请求决策。</dd></div><div><dt>个人工作记录</dt><dd>记录已核对的页面版本、缺少的权限和停下的位置。</dd></div><div><dt>可以核实的证据</dt><dd>有本地页面，无真实提交记录。发起请求不代表权限已获批。</dd></div><div><dt>你现在可以做什么</dt><dd>可以决定使用模拟提交，也可以提供获批的测试环境。先确认验收范围。</dd></div></dl></div>
+<div class="scene">
+<h3>模拟提交通过，测试员交回第一版报告</h3><dl><div><dt>测试工单</dt><dd>测试单进入待审，父单仍等这张子单。</dd></div><div><dt>个人工作记录</dt><dd>写明测试结果和报告位置，等待验收结论。</dd></div><div><dt>可以核实的证据</dt><dd>报告仅有提交成功截图，缺少重复点击的记录。</dd></div><div><dt>你现在可以做什么</dt><dd>按原标准退回，要求补测连续点击两次是否只生成一条记录。</dd></div></dl></div>
+<div class="scene">
+<h3>保留第一版，补齐重复点击证据</h3><dl><div><dt>测试工单</dt><dd>原单恢复进行中，沟通记录写明缺项。</dd></div><div><dt>个人工作记录</dt><dd>继续更新原工作记录，保留第一版引用。</dd></div><div><dt>可以核实的证据</dt><dd>第二版增加两次点击的时间与唯一模拟记录编号。</dd></div><div><dt>你现在可以做什么</dt><dd>检查报告是否对应同一页面版本，确认没有使用真实客户数据。</dd></div></dl></div>
+<div class="scene">
+<h3>测试单通过，整项改版还需要最后一次确认</h3><dl><div><dt>测试工单</dt><dd>测试单完成并记完成日。全部子单通过后，总管提交父单待审。</dd></div><div><dt>个人工作记录</dt><dd>测试员记录已完成，挂第二版报告。</dd></div><div><dt>可以核实的证据</dt><dd>父单汇总文案、页面和报告。模拟环境无法证明生产可用。</dd></div><div><dt>你现在可以做什么</dt><dd>按范围确认离线改版通过，另行决定是否授权上线。总管再关父单。</dd></div></dl></div></div><figcaption>示例演练　选择阶段，对照同一张测试单的组织承诺、个人记录和验收证据。编号与数据均为虚构。</figcaption></figure>
+<h3>遇到卡点，你可以这样答</h3>
+<blockquote><span>本轮批准改用离线模拟，只验证重复点击行为。请把决定追加到原单，注明未验证的真实环境，不得申请生产权限或向客户发送。确认前置已满足后继续，给我下一次交付的时间。</span></blockquote>
+<p>在这个例子里，你改变的是测试范围，不是允许上线。如果真实环境才是验收所必需的，就应维持暂停，请对方给出所需的最小授权、到期时间和替代方案。</p>
+<div class="call "><strong>先问是否真的启动</strong>只看到 assigned 或一张工牌时，请宿主确认是否启动执行者。只有计划记录，说明已经记账，不一定是本人读过；只有“运行完成”，还要索取交付物、版本和待审状态。不要因为短时间没消息就重复下单。</div>
+<div class="source"><b>核对依据　</b>原理：<a href="SYSTEM_GUIDE_v2.html#walk">组织工单与个人记录如何对应</a></div></section>
+
+<section id="boards"><div class="eyebrow">06　/　读看板、追进度</div>
+<h2><a href="#boards">一眼看进展，再用原单核对</a></h2>
+<p class="intro">服务已运行且端口使用默认值时，在这台电脑的浏览器里输入以下地址。没有服务也能先看下方示意。不要把本机地址发给同事当共享链接。</p>
+<pre>公司驾驶舱  http://127.0.0.1:8765/C001/dashboard.html
+工单墙      http://127.0.0.1:8765/C001/workbench/kanban.html</pre>
+<h3>示意：同一个周三，四张单分别处在哪里？</h3>
+<figure><div class="mock"><strong>官网离线改版　·　TSK90000</strong>
+<p>子单通过 2 / 3　·　父单尚未交付</p><div class="meter"><span></span></div><div class="rows"><div>90001　文案 <b>已通过</b></div><div>90002　页面 <b>已通过</b></div><div>90003　测试 <b>待审</b></div></div></div><figcaption>手册示意，并非实时截图。2 / 3 指已通过的子单数，不是完成了三分之二的工时，也不表示父单已验收。</figcaption></figure>
+<table><thead>
+<tr><th>你想知道</th><th>先看</th><th>下一步</th></tr></thead><tbody>
+<tr><td data-col="你想知道">所有工作里哪件最急？</td><td data-col="先看">公司驾驶舱：逾期、阻塞、待决定事项。</td><td data-col="下一步">问影响了哪个交付，是否需要你补材料或做取舍。</td></tr>
+<tr><td data-col="你想知道">到底卡在谁手里？</td><td data-col="先看">工单墙：父单、子单、前置、负责人、更新时间。</td><td data-col="下一步">沿依赖追到最前面没完成的那张，问为什么停着。</td></tr>
+<tr><td data-col="你想知道">是否需要帮忙？</td><td data-col="先看">团队看板：成员与分工。</td><td data-col="下一步">请团队负责人确认负载和交接成本，别只比单数。</td></tr>
+<tr><td data-col="你想知道">说做过但找不到？</td><td data-col="先看">员工个人桌面：计划、进行、完成和归档。</td><td data-col="下一步">按工单号查记录、报告版本和真实路径。没有记录先问是否漏记。</td></tr></tbody></table>
+<blockquote><span>请按原单给我一份简报：已通过的交付及证据、正在做的事、最早未满足的前置、需要我决定的一件事、下一步与预计时间。注明看板数据截至何时，信息不一致时以原记录核实。</span></blockquote>
+<div class="call warn"><strong>先刷新页面，不要把“同步”当普通刷新</strong>刷新浏览器是重读显示；看板的“同步”可要求服务重算，有外部绑定时还可能对账并写回。只想核对请先看原单、服务状态和批次。</div>
+<div class="source"><b>核对依据　</b>原理：<a href="SYSTEM_GUIDE_v2.html#views">四个视图与两条读取路径</a> · <a href="SYSTEM_GUIDE_v2.html#service">诊断接口</a></div></section>
+
+<section id="handover"><div class="eyebrow">07　/　换会话、换人、改计划</div>
+<h2><a href="#handover">新会话接手时，不要从头再讲一遍</a></h2>
+<p class="intro">给出公司、工单号和已批准的决定。让接手人先根据原记录复述，再补他确实拿不到的信息。原聊天、个人记忆和后台运行记录都不应是唯一依据。</p>
+<h3>同一人，换了会话</h3>
+<blockquote><span>请接着处理我指定的原工单。先只读核对：当前负责人、最近一次决定、用的是哪个版本、已验证与未验证的部分、还在运行的会话。复述下一步，确认不会重复执行后再继续原授权范围内的工作。</span></blockquote>
+<h3>换负责人，或原负责人休假</h3>
+<blockquote><span>请在原单上从原负责人转交给新负责人，写明原因、日期、已完成项、未完成项、输入和交付位置。保留原状态和历史，请接手人回执。若有人仍在修改同一份文件，先协调停写再交接。</span></blockquote>
+<h3>改变计划时，说明哪些条件仍然有效</h3>
+<table><thead>
+<tr><th>情况</th><th>你可以这样决定</th><th>要求收到什么确认</th></tr></thead><tbody>
+<tr><td data-col="情况">加急但不扩范围</td><td data-col="你可以这样决定">页面先交，文案仍等审批，不得擅自替换为猜测内容。</td><td data-col="要求收到什么确认">新顺序、受影响工作、负责人和更新日期。</td></tr>
+<tr><td data-col="情况">暂时不做</td><td data-col="你可以这样决定">暂停测试，保留现有样页和已验证步骤，收到指定资料后再问我。</td><td data-col="要求收到什么确认">恢复条件、保留的版本和下一位决策人。</td></tr>
+<tr><td data-col="情况">取消前置</td><td data-col="你可以这样决定">不再做原页面，先评估旧测试单还是否有意义。</td><td data-col="要求收到什么确认">受影响的子单与父单、保留物、重新确认的范围。不能把取消当作已完成。</td></tr>
+<tr><td data-col="情况">新增交付</td><td data-col="你可以这样决定">离线验收后，另评估真实环境联调。</td><td data-col="要求收到什么确认">新范围、风险和授权另列，不能把生产联调藏在补测里。</td></tr></tbody></table>
+<p>补充材料时说清它是“替代某版”还是“只作参考”。若历史已交付，要求保留原件、另出新版本并注明变化。</p>
+<div class="call "><strong>两个员工都在做同一件事怎么办</strong>先暂停重复执行，核实是否是一张工单的协作会话。指定一人合入最终文件，其他人提供差异和证据。不要直接删掉另一个人的工位卡、记录或文件。</div>
+<div class="source"><b>核对依据　</b>原理：<a href="SYSTEM_GUIDE_v2.html#concurrency">为什么写锁不能替你决定谁收尾</a></div></section>
+
+<section id="review"><div class="eyebrow">08　/　验收、返工与复盘</div>
+<h2><a href="#review">怎样给出不会被误解的验收意见？</a></h2>
+<p class="intro">说清验收对象和版本、通过或退回的条件、下一步允许做什么。最好由有权验收的人明确回复，不能让执行人替自己通过。</p>
+<table><thead>
+<tr><th>检查项</th><th>官网样例的合格证据</th><th>不够的证据</th></tr></thead><tbody>
+<tr><td data-col="检查项">对象正确</td><td data-col="官网样例的合格证据">打开最终版，报告里的页面版本与所交版本一致。</td><td data-col="不够的证据">只给草稿截图、链接打不开或报告针对旧版。</td></tr>
+<tr><td data-col="检查项">事实可信</td><td data-col="官网样例的合格证据">三条卖点分别能查到批准来源，示例文字已替换。</td><td data-col="不够的证据">只说“已经核对”，找不到原件。</td></tr>
+<tr><td data-col="检查项">结果可复核</td><td data-col="官网样例的合格证据">两次点击时间、操作前后记录数、唯一新增编号齐全。</td><td data-col="不够的证据">只看到一次成功提示，或只给一段结论。</td></tr>
+<tr><td data-col="检查项">范围守住</td><td data-col="官网样例的合格证据">说明只用模拟数据、哪些环境没测，没有超出授权。</td><td data-col="不够的证据">把离线结果写成线上提升，或者顺便发布。</td></tr></tbody></table>
+<h3>证据缺失：退回原单</h3>
+<blockquote><span>测试报告 v1 暂不通过。保留页面和已有结论，请在原单补同一用户连续点击两次的时间、前后记录数和唯一新增编号，交 v2 并标明页面版本。验收条件不变。</span></blockquote>
+<h3>只通过其中一部分</h3>
+<blockquote><span>测试子单的离线用例通过。父单先不关，请汇总定稿、最终页面和对应复测报告，标出三条卖点的来源，整体再交我审。</span></blockquote>
+<h3>整体验收通过</h3>
+<blockquote><span>我确认本次官网离线样页和对应报告 v2 通过约定验收。请把范围与结论记回父单，核对子单、实际完成日、个人记录和最终交付路径。未批准上线、外发或接入生产。</span></blockquote>
+<p>已关单又发现原问题，请在原单追加反馈并要求复核，不要重建一张看不出上次结论的单。若同一项已退回两次，不要再说“继续优化”。先请对方并排展示验收条件、现状和分歧，判断是证据缺失、理解不同，还是新需求。变了目标就重新确认范围和时间。</p>
+<details><summary>关单后还能留下什么？</summary>
+<p>把这次报告留在项目，把“成功提示不足以证明只写了一次”提炼成带反例的测试方法候选。下次再用，确认适用条件和隐私边界后再决定是否分享。不要自动把项目结论升级成全公司规则。</p></details>
+<div class="source"><b>核对依据　</b>原理：<a href="SYSTEM_GUIDE_v2.html#knowledge">经验如何进入知识库</a></div></section>
+
+<section id="routine"><div class="eyebrow">09　/　周期工作与提醒</div>
+<h2><a href="#routine">提醒了，为什么还需要人做？</a></h2>
+<p class="intro">巡检可以根据工作记录看出一段时间没更新，却不能替你登录现场、核实事实或作出批准。要把“多久复查”和“发现问题后怎么办”一起约定。</p>
+<blockquote><span>请把每周复查离线表单登记为常设事务，明确责任人、复查日和记录位置。每次记页面版本、测试结果和证据。发现异常时先报影响，需修复则另建可验收工单并关联原事务。不要把登记当作已配置定时执行。</span></blockquote>
+<figure>
+<div class="flow"><div>确认责任人<span>谁实际复查</span></div><div>留下记录<span>何时、哪版、结论</span></div><div>异常另办<span>专项工单验收</span></div><div>继续原节奏<span>下周仍需复查</span></div></div><figcaption>每周检查是长期职责；本周修复只是其中一件可以验收的工作。</figcaption></figure>
+<table><thead>
+<tr><th>看到的提醒</th><th>先判断</th><th>处理动作</th></tr></thead><tbody>
+<tr><td data-col="看到的提醒">临期或停滞</td><td data-col="先判断">是没做、漏记，还是在等决定？</td><td data-col="处理动作">要求真实进展和选项，确认延期、增援或缩范围，不能只改更新时间。</td></tr>
+<tr><td data-col="看到的提醒">等待授权</td><td data-col="先判断">谁有权决定，拖延影响什么？</td><td data-col="处理动作">选择一种范围，写清有效期和禁区，要求回到原单。</td></tr>
+<tr><td data-col="看到的提醒">旧提醒还在</td><td data-col="先判断">是新发现还是历史待办？</td><td data-col="处理动作">看处理结论是否登记，已解决让负责人按流程收尾。</td></tr>
+<tr><td data-col="看到的提醒">没收到通知</td><td data-col="先判断">服务在运行吗？是否去重、勿扰或渠道不可用？</td><td data-col="处理动作">看待办和最近巡检，不用“没弹窗”证明工作完成。</td></tr></tbody></table>
+<p>出差时可以约定只看摘要并明确紧急联系人。通知降频不是代签授权，重要决定依然需要指定的人处理。</p>
+<div class="source"><b>核对依据　</b>完整清单：<a href="SYSTEM_GUIDE_v2.html#patrol">巡检的 21 个问题</a></div></section>
+
+<section id="external"><div class="eyebrow">10　/　外部工作台与写回</div>
+<h2><a href="#external">“我已经记下了”和“线上已经改了”差几步？</a></h2>
+<p class="intro">你在个人工作台写下“官网延期一天”。个人助理知道入口，专业员工负责项目，但只有对准原记录、获准更新并回读，才能说线上那一条已经改好。</p>
+<figure>
+<div class="flow"><div>找准对象<span>页面、栏目、记录 ID</span></div><div>重读源记录<span>检查你刚做的修改</span></div><div>确认范围<span>允许改哪一项</span></div><div>执行后回读<span>核对新值与时间</span></div></div><figcaption>每一步都要单独确认。任何一步缺证据，都应停在最后能证明的地方。</figcaption></figure>
+<blockquote><span>请先只读核对我工作台里的官网事项，按原栏目、父子位置和记录标识查找。告诉我能否读到源记录、当前日期和本地工单日期是否一致。不要写回、不要移动记录，遇到两个同名条目先问我。</span></blockquote>
+<figure class="demo"><div class="switch"><button>只有页面</button><button>读到两种日期</button><button>已提交更新</button><button>回读一致</button></div><div aria-live="polite">
+<div class="scene">
+<h3>能看到入口</h3><dl><div><dt>可以确认</dt><dd>工作台页面存在。</dd></div><div><dt>仍不能声称</dt><dd>已读底层数据或有编辑权限。</dd></div><div><dt>建议回复</dt><dd>请说明最后读到哪一级，缺哪项授权。</dd></div></dl></div>
+<div class="scene">
+<h3>有差异</h3><dl><div><dt>可以确认</dt><dd>两边目前不一致。</dd></div><div><dt>仍不能声称</dt><dd>最后编辑者一定正确。</dd></div><div><dt>建议回复</dt><dd>先核对是否同一记录和上次一致的日期，不覆盖，等我确认。</dd></div></dl></div>
+<div class="scene">
+<h3>请求发出</h3><dl><div><dt>可以确认</dt><dd>对方可能已收到修改请求。</dd></div><div><dt>仍不能声称</dt><dd>实际值一定生效。</dd></div><div><dt>建议回复</dt><dd>请回读同一记录并列出前后值，结果不明不要重复写。</dd></div></dl></div>
+<div class="scene">
+<h3>本次核验通过</h3><dl><div><dt>可以确认</dt><dd>核验时这条记录的日期与批准值一致。</dd></div><div><dt>仍不能声称</dt><dd>以后会持续监控，或其他字段也已同步。</dd></div><div><dt>建议回复</dt><dd>记下对象、时间、范围和证据。另行确认是否有持续监控。</dd></div></dl></div></div><figcaption>假设本地工单为 17 日，线上同名事项为 18 日。按你实际拿到的证据选一项。</figcaption></figure>
+<p>服务若回 <code>ok: true</code> 同时有 <code>partial: true</code>，应报告“本地生成成功，外部仍有问题”。需要维护者检查具体错误、字段归属与绑定状态。不要把账号凭据或客户原文贴进排障对话。</p>
+<div class="source"><b>核对依据　</b>原理：<a href="SYSTEM_GUIDE_v2.html#sync">飞书适配范围、冲突和删除标记</a></div></section>
+
+<section id="help"><div class="eyebrow">11　/　异常排查与求助</div>
+<h2><a href="#help">哪里不对，第一步看什么？</a></h2>
+<p class="intro">先保存现象，不要急着重建、删记录、反复同步或重派。把下面最接近的一行交给负责人，先判断是业务问题、环境问题，还是显示问题。</p>
+<table><thead>
+<tr><th>现象</th><th>第一步</th><th>还不对怎么办</th></tr></thead><tbody>
+<tr><td data-col="现象">员工答非所问、找不到技能</td><td data-col="第一步">核对公司、岗位和项目，确认开的是新工位会话。</td><td data-col="还不对怎么办">请维护者查花名册、有效技能、钩子与平台权限。只有技能名不代表能用工具。</td></tr>
+<tr><td data-col="现象">派出后一直没结果</td><td data-col="第一步">查运行编号、是否真的启动、是否等输入。</td><td data-col="还不对怎么办">若无结构化回报，先核实已产生的文件和最后动作，再决定续接或重试。</td></tr>
+<tr><td data-col="现象">工单变红或消失</td><td data-col="第一步">核原单编号、文件头、日期、状态、负责人和输入引用。</td><td data-col="还不对怎么办">可识别的异常可能标红，严重格式错误或重复编号可能跳过。不要删旧单重建。</td></tr>
+<tr><td data-col="现象">看板与原单不一致</td><td data-col="第一步">核对仓库根、公司、筛选、归档和生成时间。</td><td data-col="还不对怎么办">看服务错误及 API 批次，核对一个已知员工和一条已知工单。先确认外部影响再重算。</td></tr>
+<tr><td data-col="现象">工单完成，个人记录仍在进行</td><td data-col="第一步">查实际验收结论、交付路径和工作记录。</td><td data-col="还不对怎么办">由责任人按事实纠正。不为消警补造日期或成功结论。</td></tr>
+<tr><td data-col="现象">换电脑后找不到资料</td><td data-col="第一步">确认打开同一份项目，检查未挂载提示。</td><td data-col="还不对怎么办">恢复获准的原件，再重建本机链接。锚、索引与空目录恢复不了文件内容。</td></tr>
+<tr><td data-col="现象">改名后找不到旧引用</td><td data-col="第一步">区分公司目录、员工岗位显示名、实体物理目录。</td><td data-col="还不对怎么办">先预演引用迁移，再校验。重建公司锚不能替代所有实体改名修复。</td></tr></tbody></table>
+<h3>给维护者的最小检查清单</h3>
+<pre>python3 opc.py check
+python3 opc.py resolve opc://org/principles
+python3 opc.py ticket --company C001 --verify
+python3 opc_dashboards.py --company C001 --verify</pre>
+<p>前两项查静态引用与实际定位，后两项分别检查工单和看板相关数据。检查出告警，先读具体对象；没有告警也不能代替业务验收。若需自愈再由维护者运行 doctor。写入、重建、重启和对外同步要另外确认范围。</p>
+<blockquote><span>请先诊断，不改业务数据。我在【公司、项目、工单】于【时间】做了【操作】，预期【结果】，实际【现象】。手里有【版本、脱敏报错或截图】。请分出已确认事实、还缺的证据、最小修复方案和需要我批准的动作。</span></blockquote>
+<h3>读完后，试着回答三个问题</h3>
+<details><summary>团队负责人给了三个人名，已经有三个人在做了吗？</summary>
+<p>没有足够证据。名单或分工可能还只是建议，要查每项是否实际派发、认领、满足前置并开工。</p></details>
+<details><summary>员工已写“做完”，能不能直接给客户？</summary>
+<p>先核对版本和验收结论。即便通过了内部验收，仍要单独确认对外发送对象、内容和权限。</p></details>
+<details><summary>换个宿主继续做，最少要带走什么？</summary>
+<p>准确的公司与工单身份、可访问的原件和当前版本、最后决定、下一步和授权边界。在新工位核对角色和可用工具，不假定平台能恢复上一轮聊天。</p></details>
+<p>继续阅读：<a href="SYSTEM_GUIDE_v2.html#overview">看系统全貌</a> · <a href="SYSTEM_GUIDE_v2.html#map">按机制或命令查找</a> · <a href="README.md">查初始化与维护步骤</a>。</p></section>
+<footer><a href="#top" class="jump">回到开头 ↑</a>OPC 用户手册　·　v2　·　2026-12-18　·　编写 Codex<br>本版按官网改版案例重编，补入分支演示、核验方法和自动化边界。原版另存。<br>页面可离线阅读，示例均为模拟，不会调用服务、创建工单或写入业务数据。</footer></main></div>
+<script>const q=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)];const menu=q('#menu'),side=q('aside'),links=all('nav a'),sections=all('section'),inp=q('input');function toggle(on){side.classList.toggle('open',on);menu.setAttribute('aria-expanded',on)}menu.onclick=()=>toggle(!side.classList.contains('open'));links.forEach(a=>a.onclick=()=>toggle(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'){toggle(false);inp.value='';filter()}});function filter(){let k=inp.value.toLowerCase().trim();links.forEach((a,i)=>a.hidden=!sections[i].textContent.toLowerCase().includes(k));q('#empty').hidden=links.some(a=>!a.hidden)}inp.oninput=filter;function track(){let i=sections.reduce((j,s,i)=>s.getBoundingClientRect().top<140?i:j,-1);links.forEach((a,j)=>a.classList.toggle('active',i===j));q('progress').value=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)}window.addEventListener('scroll',track,{passive:true});track();all('.demo').forEach(f=>{let b=all('.switch button',f),s=all('.scene',f);function pick(n){b.forEach((x,i)=>{x.setAttribute('aria-pressed',i===n);s[i].hidden=i!==n})}b.forEach((x,i)=>x.onclick=()=>pick(i));pick(0)});all('blockquote').forEach(t=>{let btn=document.createElement('button'),text=t.textContent;btn.textContent='复制这段话';btn.onclick=async()=>{try{await navigator.clipboard.writeText(text);btn.textContent='已复制'}catch{let r=document.createRange();r.selectNodeContents(t.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='已选中，请手动复制'}};t.append(btn)});let closed=[];window.onbeforeprint=()=>{closed=all('details:not([open])');closed.forEach(d=>d.open=true)};window.onafterprint=()=>closed.forEach(d=>d.open=false);</script></body></html>

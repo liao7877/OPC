@@ -1,7 +1,7 @@
 ---
 id: TSK00013
 title: 创建IT运维员工
-status: review
+status: done
 owner: E0000
 project: 
 priority: 中
@@ -9,7 +9,9 @@ type: 任务
 due: 
 tags: []
 created: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-18
+status_history: [{"to":"review","at":"2026-11-09"},{"to":"done","at":"2026-12-18"}]
+completed_at: 2026-12-18
 
 ---
 
