@@ -24,7 +24,7 @@
 ## 对外发布与隐私剥离（单仓双远程）
 - **红线 ⛔ 禁止 `git push origin`**：`origin`（github.com/liao7877/OPC）是**公开**远程，而工作仓库 `main` **含私有内容**。pre-push 守卫已启用（`opc.publicRemote=origin`），直推会被拦下。
 - **发布到公开仓库只走** `scripts/opc-publish.sh`（Windows PowerShell 用 `scripts/opc-publish.ps1`）：默认在临时克隆过滤并校验全部历史；显式 --push 才发布已提交的干净 `main` 到 `origin`。
-- **备份边界**：已确认私有的远程须登记 opc.privateRemote 才可推全量；未配置时使用仓库外的本地版本化备份并校验恢复，不得声称已有异地备份。
+- **备份边界**：已确认私有的远程须登记 opc.privateRemote 才可推全量；本仓 `main` 的 `post-commit` 会自动先推私有全量、再走脱敏公开发布；任一环节失败都明确报错。未配置私有远程时自动同步跳过，使用仓库外的本地版本化备份并校验恢复，不得声称已有异地备份。
 - **清单维护**：私有路径点名写进仓库根 `.opc-private-paths.txt`（每行一相对路径，`*` 通配、`**` 跨目录，`#` 注释）。判据：**拿不准就加**——多剥无害，漏剥是事故。
 - 唯一权威流程见 `opc://company:C001/skill/privacy-publish`（对外发布与隐私剥离）。机制改动波及面四处须同步：C001 实例 + E0000 总管 + company-template + 根文档。
 

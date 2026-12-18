@@ -2181,13 +2181,13 @@ def _hooks_dir(root):
     return value if os.path.isabs(value) else os.path.join(root, value)
 
 def install_hook(root=None):
-    """Install both guards, preserving unrelated custom hooks."""
+    """Install OPC commit/push/split-sync hooks, preserving unrelated custom hooks."""
     root = root or _find_root()
     directory = _hooks_dir(root)
     if not directory:
         return False, "非 Git 检出：跳过机器级 hooks"
     os.makedirs(directory, exist_ok=True)
-    for name in ("pre-commit", "pre-push"):
+    for name in ("pre-commit", "pre-push", "post-commit"):
         src, dst = os.path.join(root, "scripts", name), os.path.join(directory, name)
         data = open(src, "rb").read()
         old = open(dst, "rb").read() if os.path.isfile(dst) else b""
@@ -2207,7 +2207,7 @@ def push_guard_issues(root):
     directory = _hooks_dir(root)
     if directory is None:
         return []
-    for name in ("pre-commit", "pre-push"):
+    for name in ("pre-commit", "pre-push", "post-commit"):
         path = os.path.join(directory, name)
         expected = open(os.path.join(root, "scripts", name), "rb").read()
         if not os.path.isfile(path) or open(path, "rb").read() != expected:

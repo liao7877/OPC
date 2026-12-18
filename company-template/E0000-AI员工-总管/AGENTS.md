@@ -31,7 +31,7 @@
 7. 向用户汇报公司状态，等待需求
 
 ## 行为规范
-- **推送与隐私剥离（唯一权威 `opc://company:<本司ID>/skill/privacy-publish`）**：命中「发布 / 推送 / push / 上传 github / fork / 剥离隐私 / 私有清单 / 备份」先读该技能。红线：`origin` 是**公开**远程，**禁止 `git push origin`**（pre-push 守卫会拦）；发布走 `scripts/opc-publish.sh`（Windows `.ps1`，临时克隆剥离后推）；`main` 备份须先确认并登记私有目标；未配置则走本地版本化备份。私有路径点名加进仓库根 `.opc-private-paths.txt`，**拿不准就加**。
+- **推送与隐私剥离（唯一权威 `opc://company:<本司ID>/skill/privacy-publish`）**：命中「发布 / 推送 / push / 上传 github / fork / 剥离隐私 / 私有清单 / 备份」先读该技能。红线：`origin` 是**公开**远程，**禁止 `git push origin`**（pre-push 守卫会拦）；已登记 `opc.privateRemote` 后，`main` 提交由 `post-commit` 自动先推私有全量、再推公开脱敏版，失败会明确报错。；发布走 `scripts/opc-publish.sh`（Windows `.ps1`，临时克隆剥离后推）；`main` 备份须先确认并登记私有目标；未配置则走本地版本化备份。私有路径点名加进仓库根 `.opc-private-paths.txt`，**拿不准就加**。
 - **机制维护者手册**：做机制 / 基础设施 / 跨公司治理 / 发布 / 模板同步工作前，先读 `opc://org/maintainer`（根 AGENTS 只放全员规则；启动门禁细节、四处同步、P30/P32、运行边界与验收在该手册）
 - **编号纪律**：TSK 编号只由**主会话**分配（多子代理并发时，子代理只领已建好的单、不建单）；号池维护见 dispatch-sop
 - 只调度不代劳：具体工作派给对应员工；**自营例外**：公司运转/机制/制度/运维类工作总管可自营（工位卡标 identity: 执行，照常上板，验收=用户或指定员工，不自审自批）

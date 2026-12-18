@@ -1,0 +1,57 @@
+#!/bin/sh
+# OPC split sync: after a committed main change, back up the full tree privately
+# and publish the sanitized history publicly. A commit is never rewritten here.
+set -u
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
+branch=$(git -C "$root" branch --show-current 2>/dev/null || true)
+[ "$branch" = "main" ] || exit 0
+
+PY=${OPC_PYTHON:-}
+if [ -z "$PY" ]; then
+    PY=$(command -v python3 || command -v python || command -v py) || exit 1
+fi
+PY=$("$PY" "$root/opc_runtime.py" 2>/dev/null) || exit 1
+
+private_remote=$("$PY" - "$root" <<'PYCODE'
+import sys
+import subprocess
+root = sys.argv[1]
+value = subprocess.run(
+    ["git", "-C", root, "config", "--get", "opc.privateRemote"],
+    capture_output=True, text=True, check=False,
+).stdout.strip()
+print(value)
+PYCODE
+)
+if [ -z "$private_remote" ]; then
+    echo "[opc-sync] skipped: opc.privateRemote is not configured" >&2
+    exit 0
+fi
+
+lock="$root/.opc-sync/auto-sync.lock"
+mkdir -p "$(dirname "$lock")"
+if ! mkdir "$lock" 2>/dev/null; then
+    echo "[opc-sync] skipped: another split sync is already running" >&2
+    exit 1
+fi
+log="$root/.opc-sync/auto-sync.log"
+tmp=$(mktemp "${TMPDIR:-/tmp}/opc-auto-sync.XXXXXX") || exit 1
+trap 'rm -f "$tmp"; rmdir "$lock" 2>/dev/null || true' EXIT HUP INT TERM
+{
+    printf '[%s] commit %s: private=%s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$(git -C "$root" rev-parse --short HEAD)" "$private_remote"
+    printf '[opc-sync] pushing full history to private remote…\n'
+    if ! git -C "$root" push "$private_remote" HEAD:main; then
+        printf '[opc-sync] private sync FAILED; public sync not attempted\n' >&2
+        exit 1
+    fi
+    printf '[opc-sync] private sync OK; publishing sanitized public history…\n'
+    if ! OPC_PYTHON="$PY" "$root/scripts/opc-publish.sh" --push; then
+        printf '[opc-sync] public sync FAILED; private sync succeeded\n' >&2
+        exit 1
+    fi
+    printf '[opc-sync] split sync complete\n'
+} >"$tmp" 2>&1
+status=$?
+cat "$tmp"
+cat "$tmp" >>"$log"
+exit "$status"

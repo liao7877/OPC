@@ -181,7 +181,7 @@ python3 opc_resolver.py --ensure-links  # 零参数，按 company.md 的「公�
 ## 对外发布与私有备份
 公开远程只接收经 opc_privacy.py 过滤的 main 全历史；pre-push 拒绝直推公开地址及其别名。私有备份目标必须实际确认并登记 opc.privateRemote；未配置远程时可使用仓库外的版本化文件备份。本地同盘副本不等于异地保护。
 
-- scripts/opc-publish.sh / .ps1：默认离线构建并验证历史和命名空间，不上传。
+- scripts/opc-publish.sh / .ps1：默认离线构建并验证历史和命名空间，不上传。已登记 `opc.privateRemote` 后，`main` 每次提交由 `post-commit` 自动先推送私有全量，再推送公开脱敏版；公开发布失败会明确提示。
 - --preview-working：离线包含未提交修复，不能同时 --push。
 - --push：要求工作树干净、main 已提交，验证通过后才上传公开目标。
 - 依赖 Python 3.11+、git-filter-repo；入口通过 opc_runtime.py 选择受支持解释器。

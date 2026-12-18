@@ -12,6 +12,10 @@ triggers: [发布, 推送, push, 上传github, fork, 剥离隐私, 私有清单,
 - 私有远程只有登记 opc.privateRemote 并与实际推送 URL 一致才放行；不得假定名为 backup 就是私有，登记前确认目标性质。
 - 没有已确认的私有远程时，使用仓库外、当前用户独占的版本化文件备份，包含 .git 和未提交资料并核验 SHA256。本机备份不是异地备份；不在此技能写机器路径或声称已配置。
 
+## 自动同步
+- 本仓已登记 `opc.privateRemote` 时，`main` 每次提交由 `post-commit` 自动先推送完整历史到私有远程，再调用本流程推送公开脱敏历史；不需要重复手工强调。
+- 私有同步失败时不尝试公开同步；公开同步失败不撤回已完成的私有同步，提交仍保留，必须根据日志重试。未登记私有远程时自动同步跳过。
+
 ## 发布流程
 在 OPC 根调用 scripts/opc-publish.sh（Windows 用 scripts/opc-publish.ps1）：
 1. 默认只构建：临时克隆放 _AI工作区/发布构建/，不上传。依赖 Python 3.11+ 与 git-filter-repo；OPC_PYTHON 可指定隔离环境。
